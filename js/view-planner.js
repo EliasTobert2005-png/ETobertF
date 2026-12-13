@@ -127,7 +127,7 @@ SB.views.planner = function () {
     '<p class="sub">Die Sicherung liegt als Datei auf deinem Gerät. Bei neuer Webadresse hier wieder einlesen.</p>' +
     SB.row('Letzte Sicherung', lb ? SB.dateDE(lb) + ' <span class="tiny">vor ' + since + ' Tagen</span>' : '<span class="mut">noch keine</span>') +
     SB.row('Änderungen in dieser Sitzung', String(SB.dirtyCount)) +
-    SB.row('Dateiname', E(name)) +
+    SB.row('Dateiname', E(name), '', 'long') +
     (warn ? SB.note('Erinnerung: Es ist Zeit für eine neue Sicherung.', 'w') : '') +
     '<div class="hr"></div>' +
     '<p class="sub">Art der Sicherung</p>' +

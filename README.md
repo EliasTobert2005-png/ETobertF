@@ -333,6 +333,8 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
   Eingaben, Format und Rundenzahl der Datei, **kein Klartext in der Datei** – zehn Stichproben
   von Beträgen bis Feldnamen, falsches Passwort, um ein Byte veränderte Datei, hin und zurück
   mit allen Daten identisch, Klartext unverändert möglich).
+* **32 Layoutprüfungen der Sicherungskarte** (der lange verschlüsselte Dateiname überdeckt
+  keine Beschriftung, wird nicht abgeschnitten und bleibt bei 320 / 390 / 430 / 900 px in der Karte).
 * **11 Zusatzprüfungen** (Minus-Warnung, Sicherungserinnerung, antippbare Diagrammpunkte,
   Tastaturbedienung, Tippen mit direktem Klick auf einen Knopf).
 
