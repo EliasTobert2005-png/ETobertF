@@ -379,6 +379,12 @@ SB.undo = function () {
 /* ===================== Sicherung: Export ===================== */
 SB.exportName = function () { return 'Sparblick-' + SB.today() + '.json'; };
 SB.exportJSON = function () { return JSON.stringify({ format: SB.FORMAT, saved: new Date().toISOString(), state: SB.state }, null, 2); };
+/* Laeuft Sparblick in einem fremden Rahmen (Vorschau, eingebettete Seite)?
+   Dort verweigern Browser das Herunterladen, ohne einen Fehler zu werfen.
+   Die App darf dann keine Sicherung melden, die es nicht gibt. */
+SB.canSaveFile = function () {
+  try { return window.self === window.top; } catch (e) { return false; }
+};
 SB.saveBlob = function (text, name) {
   var blob = new Blob([text], { type: 'application/json' });
   var url = URL.createObjectURL(blob);
@@ -390,6 +396,15 @@ SB.saveBlob = function (text, name) {
 
 /* Sichern – im Klartext oder verschlüsselt, je nach gewählter Art */
 SB.download = function (mode) {
+  if (!SB.canSaveFile()) {
+    SB.alert('Sichern geht hier nicht',
+      SB.note('Sparblick läuft gerade in einem fremden Rahmen – etwa in einer Vorschau oder ' +
+        'eingebettet in eine andere Seite. Der Browser lässt das Herunterladen von Dateien ' +
+        'dort nicht zu.', 'w') +
+      '<p class="sub" style="margin-top:10px">Öffne Sparblick in einem eigenen Fenster, dann ' +
+      'funktioniert das Sichern. Es wurde <strong>keine</strong> Sicherung angelegt.</p>');
+    return;
+  }
   var m = mode || (SB.meta && SB.meta.backupMode) || 'klar';
   if (m === 'krypt') {
     if (SB.downloadEncrypted) { SB.downloadEncrypted(); return; }

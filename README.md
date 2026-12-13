@@ -65,6 +65,7 @@ Dieselben Beispieldaten liegen als Datei `beispiel.json` bei und lassen sich dir
 | Dateiname | Klartext `Sparblick-JJJJ-MM-TT.json`, verschlüsselt `Sparblick-JJJJ-MM-TT-verschluesselt.json`. |
 | Rückgängig | Bis zu **zwölf** Änderungen je Sitzung, einzeln und jeweils mit Rückfrage. |
 | Erinnerung | Nach 30 Tagen ohne Sicherung erscheint beim Start ein Hinweis; der Planer zeigt das Datum der letzten Sicherung. |
+| Fremder Rahmen | Läuft Sparblick eingebettet in eine andere Seite oder in einer Vorschau, lässt der Browser kein Herunterladen zu. Die App sagt das dann und meldet **keine** Sicherung. |
 
 ### Mit Passwort verschlüsseln
 
@@ -333,6 +334,9 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
   Eingaben, Format und Rundenzahl der Datei, **kein Klartext in der Datei** – zehn Stichproben
   von Beträgen bis Feldnamen, falsches Passwort, um ein Byte veränderte Datei, hin und zurück
   mit allen Daten identisch, Klartext unverändert möglich).
+* **14 Rahmenprüfungen** (läuft Sparblick in einem fremden Rahmen, etwa einer Vorschau,
+  lässt der Browser kein Herunterladen zu – die App meldet dann **keine** Sicherung, sondern
+  sagt, warum es nicht geht; im eigenen Fenster unverändert).
 * **32 Layoutprüfungen der Sicherungskarte** (der lange verschlüsselte Dateiname überdeckt
   keine Beschriftung, wird nicht abgeschnitten und bleibt bei 320 / 390 / 430 / 900 px in der Karte).
 * **11 Zusatzprüfungen** (Minus-Warnung, Sicherungserinnerung, antippbare Diagrammpunkte,
