@@ -4,6 +4,7 @@ Deutschsprachige Finanz-App als statische Web-App: HTML, CSS, JavaScript und SVG
 Keine Anmeldung, keine Bankanbindung, keine Kursabfrage, keine Übertragung von Daten
 nach außen. Alles bleibt im Browser des Geräts. Mit Hell- und Dunkelmodus.
 Dazu ein Gewichtstracker auf Wochenbasis und Pies: eigene Portfolios mit Zielgewichtung.
+Die Sicherung lässt sich auf Wunsch mit einem Passwort verschlüsseln.
 
 ---
 
@@ -60,11 +61,33 @@ Dieselben Beispieldaten liegen als Datei `beispiel.json` bei und lassen sich dir
 |---|---|
 | Automatisch | Nach jeder gültigen Änderung wird der Zustand unter dem Schlüssel `sparblick1` im `localStorage` gespeichert. Erfolg und Fehler werden oben sichtbar gemeldet. |
 | Von Hand | Knopf **Sichern** oben rechts, oder **Planer → Datensicherung → Sicherung herunterladen**. |
-| Dateiname | `Sparblick-JJJJ-MM-TT.json` – Klartext-JSON, lesbar und bearbeitbar. |
+| Art | **Planer → Datensicherung**: *Klartext* oder *Mit Passwort*. Die Wahl liegt pro Gerät im `localStorage` und gilt auch für den Knopf oben rechts. |
+| Dateiname | Klartext `Sparblick-JJJJ-MM-TT.json`, verschlüsselt `Sparblick-JJJJ-MM-TT-verschluesselt.json`. |
 | Rückgängig | Bis zu **zwölf** Änderungen je Sitzung, einzeln und jeweils mit Rückfrage. |
 | Erinnerung | Nach 30 Tagen ohne Sicherung erscheint beim Start ein Hinweis; der Planer zeigt das Datum der letzten Sicherung. |
 
-> Die Sicherung enthält alle persönlichen Finanzdaten im Klartext. Sie gehört auf das
+### Mit Passwort verschlüsseln
+
+Die verschlüsselte Sicherung enthält nichts Lesbares mehr – keine Beträge, keine Namen, nicht
+einmal die Namen der Felder. Sie lässt sich daher auch über einen Cloud-Ordner oder einen
+Mail-Anhang transportieren.
+
+* Beim Sichern wird das Passwort **zweimal** abgefragt, mindestens 8 Zeichen.
+* Beim Laden erkennt Sparblick die Datei selbst und fragt nach dem Passwort. Danach kommt die
+  gewohnte Übersicht mit Rückfrage.
+* Falsches Passwort oder eine nachträglich veränderte Datei: klare Meldung, **die bisherigen
+  Daten bleiben unverändert**.
+* **Passwort vergessen heißt: diese Sicherung ist verloren.** Es gibt keine Hintertür und keine
+  Wiederherstellung – das ist der Sinn der Sache.
+* Verschlüsseln braucht `https://` oder `localhost`. Als Datei (`file://`) geöffnet bietet die
+  Karte nur Klartext an und sagt auch, warum.
+
+Verfahren: Das Passwort wird mit **PBKDF2-SHA256 über 310.000 Runden** und einem 16-Byte-Salz zu
+einem Schlüssel gedehnt, verschlüsselt wird mit **AES-GCM-256** (12-Byte-Initialvektor, frisch je
+Sicherung). Beides über die `crypto.subtle`-Schnittstelle des Browsers; eigene Krypto-Bibliotheken
+kommen nicht vor. AES-GCM erkennt jede Veränderung an der Datei, auch an einem einzigen Byte.
+
+> Die Klartext-Sicherung enthält alle persönlichen Finanzdaten offen lesbar. Sie gehört auf das
 > eigene Gerät – **nicht** in einen Chat, ein Projekt oder ein öffentliches Repository.
 
 `localStorage` ist an **Browser, Gerät und Webadresse** gebunden. Ein privates Fenster,
@@ -79,6 +102,7 @@ Deshalb regelmäßig von Hand sichern.
 
 1. **Alt:** oben auf **Sichern** tippen → `Sparblick-JJJJ-MM-TT.json` landet im Download-Ordner.
 2. **Neu:** App öffnen → **Planer → Datensicherung → Sicherung laden** → Datei wählen.
+   Bei einer verschlüsselten Datei kommt zuerst die Passwortfrage.
 3. Die Datei wird vollständig geprüft (Format, Werte, Datumsfelder, Grenzen). Es erscheint eine
    Übersicht; **erst nach Bestätigung** werden die alten Daten ersetzt.
 4. Bei Fehlern wird die Datei abgelehnt, jeder Fehler wird benannt und die **bisherigen Daten
@@ -106,6 +130,17 @@ Der Import ist über „Rückgängig“ zurücknehmbar.
 
 ```json
 { "format": "sparblick-2", "state": { … } }
+```
+
+Verschlüsselt sieht dieselbe Sicherung so aus – der Inhalt steckt vollständig in `data`:
+
+```json
+{ "format": "sparblick-crypt-1",
+  "hinweis": "Sparblick-Sicherung, mit Passwort verschlüsselt (AES-GCM).",
+  "kdf":    { "name": "PBKDF2", "hash": "SHA-256", "iter": 310000, "salt": "…" },
+  "cipher": { "name": "AES-GCM", "iv": "…" },
+  "erstellt": "JJJJ-MM-TT",
+  "data": "…" }
 ```
 
 Gelesen und geschrieben werden alle Felder verlustfrei, auch die aus älteren Sicherungen:
@@ -189,6 +224,7 @@ manifest.webmanifest  Name, Symbole, Vollbild – macht die Seite installierbar
 sw.js               Offlinedienst: legt die App beim ersten Besuch im Gerät ab
 icons/              Symbole als SVG und PNG (192, 512, maskierbar, Apple, Favicon)
 css/app.css         Farbvariablen, Hell- und Dunkelmodus, Sicherheitsbereich des iPhone
+js/theme-early.js   Setzt die Darstellung, bevor die Seite zum ersten Mal gezeichnet wird
 js/core.js          Zustand, localStorage, Rückgängig, Export, Import mit Prüfung
 js/calc.js          Rechenkern: Budget, Zeitabschnitte, Prognose, Termine, Analysen
 js/ui.js            Bausteine: Karten, Zeilen, Felder, Diagramm, Kalender, Meldungen
@@ -200,9 +236,11 @@ js/view-daily.js    Alltag, Werkzeuge 1–6
 js/view-daily2.js   Alltag, Werkzeuge 7–11
 js/view-weight.js   Gewicht
 js/view-pies.js     Pies: Portfolios mit Zielgewichtung (im Werkzeug „Depot & Pies“)
+js/crypto.js        Verschlüsselte Sicherung: PBKDF2 und AES-GCM über crypto.subtle
 js/install.js       Als App nutzen, Offlinedienst, neue Fassungen
 js/app.js           Navigation, Eingaben, Darstellung, Start
 beispiel.json       Fiktives Beispiel, direkt importierbar
+.gitignore          Hält Sicherungsdateien aus dem Projekt heraus
 ```
 
 ### Die sechs Ansichten
@@ -287,13 +325,38 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 * **57 Farb- und Darstellungsprüfungen** (Hell und Dunkel bei System hell und System dunkel,
   Umschalter über alle drei Stufen, Dauerhaftigkeit, kein Aufblitzen beim Laden, keine
   Mint-Rückstände, 17 Kontrastmessungen je Modus, Kopfzeile bei 320 px).
+* **60 Sicherheitsprüfungen** (die Sicherheitsregeln der Seite sind gesetzt und erlauben keine
+  eingebetteten Skripte; eingeschleuster Code in jedem Eingabefeld über alle Ansichten und alle
+  11 Werkzeuge, in Löschrückfragen, in einer manipulierten JSON-Sicherung und in einer CSV –
+  der Browser blockt ihn nachweislich; keine Anfrage verlässt die Seite).
+* **53 Verschlüsselungsprüfungen** (Umschalten der Art, zu kurzes Passwort, zwei verschiedene
+  Eingaben, Format und Rundenzahl der Datei, **kein Klartext in der Datei** – zehn Stichproben
+  von Beträgen bis Feldnamen, falsches Passwort, um ein Byte veränderte Datei, hin und zurück
+  mit allen Daten identisch, Klartext unverändert möglich).
 * **11 Zusatzprüfungen** (Minus-Warnung, Sicherungserinnerung, antippbare Diagrammpunkte,
   Tastaturbedienung, Tippen mit direktem Klick auf einen Knopf).
 
 ---
 
-## 8 · Datenschutz
+## 8 · Datenschutz und Schutz der Daten
 
 Es gibt keine Anmeldung, keine Konten, kein Tracking und keine ausgehenden Netzwerkanfragen.
 Der Offlinedienst lädt ausschließlich Dateien aus dem eigenen Ordner.
 Buchungen, Gehalt, Kontostände, Gewichtsdaten, Portfolios und Sicherungen verlassen das Gerät nicht.
+
+**Die Daten liegen ausschließlich im Browserspeicher des jeweiligen Geräts.** Wer die
+veröffentlichte Seite aufruft, bekommt eine leere App – an fremde Daten kommt dort niemand,
+weil dort keine liegen. Entsprechend gilt: Wer Zugriff auf das **entsperrte Gerät** hat, kann
+die App öffnen. Dagegen hilft nur die Gerätesperre; eine eigene App-Sperre gibt es bewusst nicht.
+
+| Schutz | Was er bewirkt |
+|---|---|
+| Inhaltsrichtlinie (CSP) | Die Seite darf Skripte, Stylesheets, Bilder und Schriften **nur aus dem eigenen Ordner** laden. Eingebettete Skripte, `eval`, fremde Adressen, Frames und Formularversand sind gesperrt. Käme also je ein Schadtext in die eigenen Daten, führt der Browser ihn trotzdem nicht aus. |
+| Alles maskiert | Jeder Text, der aus den Daten in die Oberfläche geht – Namen von Zielen, Pies, Positionen, Buchungen, Notizen, auch in Rückfragen –, wird maskiert ausgegeben. |
+| `referrer: no-referrer` | Es wird keine Herkunftsadresse weitergegeben. |
+| Verschlüsselte Sicherung | Siehe Abschnitt 2. Macht die Datei außerhalb des Geräts unlesbar. |
+| `.gitignore` | Blockt `Sparblick-*.json`, `sicherung*.json`, `backup*.json`, `export*.json` und Verwandte, damit eine Sicherung nicht versehentlich ins Projekt wandert. Das Repository ist öffentlich; eine eingecheckte Klartext-Sicherung wäre weltweit lesbar. |
+
+Was Sparblick **nicht** leisten kann: Schadsoftware auf dem Gerät, einen mitlesenden
+Administrator oder eine Browsererweiterung mit Lesezugriff hält keine Web-App auf. Wer das
+abdecken will, braucht Gerätesperre, Festplattenverschlüsselung und saubere Erweiterungen.

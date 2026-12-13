@@ -1,0 +1,15 @@
+# Private Sicherungen gehören niemals ins Projekt.
+# Dieses Verzeichnis ist öffentlich – was hier landet, kann jeder lesen.
+Sparblick-*.json
+sparblick-*.json
+*.backup.json
+sicherung*.json
+Sicherung*.json
+backup*.json
+export*.json
+
+# Üblicher Kleinkram
+.DS_Store
+Thumbs.db
+*.swp
+*~

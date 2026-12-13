@@ -379,14 +379,25 @@ SB.undo = function () {
 /* ===================== Sicherung: Export ===================== */
 SB.exportName = function () { return 'Sparblick-' + SB.today() + '.json'; };
 SB.exportJSON = function () { return JSON.stringify({ format: SB.FORMAT, saved: new Date().toISOString(), state: SB.state }, null, 2); };
-SB.download = function () {
+SB.saveBlob = function (text, name) {
+  var blob = new Blob([text], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+};
+
+/* Sichern – im Klartext oder verschlüsselt, je nach gewählter Art */
+SB.download = function (mode) {
+  var m = mode || (SB.meta && SB.meta.backupMode) || 'klar';
+  if (m === 'krypt') {
+    if (SB.downloadEncrypted) { SB.downloadEncrypted(); return; }
+    SB.toast('Verschlüsseln steht hier nicht zur Verfügung', 'bad');
+    return;
+  }
   try {
-    var blob = new Blob([SB.exportJSON()], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = SB.exportName();
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    SB.saveBlob(SB.exportJSON(), SB.exportName());
     SB.meta.lastBackup = SB.today(); SB.meta.backupCount = SB.dirtyCount; SB.persistMeta();
     SB.toast('Sicherung „' + SB.exportName() + '“ erstellt', 'ok');
     SB.render();
@@ -540,6 +551,7 @@ SB.importText = function (text, sourceName) {
   var obj;
   try { obj = JSON.parse(text); }
   catch (e) { SB.alert('Sicherung nicht lesbar', '<p class="note e">Die Datei ist kein gültiges JSON.<br>' + SB.esc(String(e.message || e)) + '</p><p class="sub" style="margin-top:10px">Die bisherigen Daten bleiben unverändert.</p>'); return; }
+  if (SB.isEncrypted && SB.isEncrypted(obj)) { SB.importEncrypted(obj, sourceName); return; }
   var errs = SB.validate(obj);
   if (errs.length) {
     SB.alert('Sicherung abgelehnt', '<p class="note e">' + errs.length + ' Fehler gefunden. Die bisherigen Daten bleiben unverändert.</p><ul class="sub" style="margin:10px 0 0 18px;padding:0">' +

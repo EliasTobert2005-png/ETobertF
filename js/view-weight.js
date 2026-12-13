@@ -176,7 +176,7 @@ SB.actions['wAdd'] = function () {
 SB.actions['wClear'] = function () {
   var s = SB.state, idx = curIdx(s);
   if (idx < 0) return;
-  SB.confirm('Woche ' + (idx + 1) + ' leeren?', 'Alle Tageswerte und der Schnitt dieser Woche werden gelöscht.', function () {
+  SB.confirm('Woche ' + (idx + 1) + ' leeren?', '<p class="sub">Alle Tageswerte und der Schnitt dieser Woche werden gelöscht.</p>', function () {
     var wk = SB.state.weight.weeks[idx];
     wk.days = [null, null, null, null, null, null, null];
     wk.avg = null;
@@ -188,7 +188,7 @@ SB.actions['wClear'] = function () {
 SB.actions['wDel'] = function () {
   var s = SB.state, idx = curIdx(s);
   if (idx < 0) return;
-  SB.confirm('Woche ' + (idx + 1) + ' löschen?', 'Die Woche verschwindet aus dem Verlauf. Die späteren Wochen rücken auf.', function () {
+  SB.confirm('Woche ' + (idx + 1) + ' löschen?', '<p class="sub">Die Woche verschwindet aus dem Verlauf. Die späteren Wochen rücken auf.</p>', function () {
     SB.state.weight.weeks.splice(idx, 1);
     SB.ui.wWeek = Math.min(idx, SB.state.weight.weeks.length - 1);
     SB.commit('Woche ' + (idx + 1) + ' gelöscht');

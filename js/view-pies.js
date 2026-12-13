@@ -215,7 +215,7 @@ SB.actions['pieAdd'] = function () {
 
 SB.actions['pieDel'] = function () {
   var p = curPie(); if (!p) return;
-  SB.confirm('Pie löschen?', '„' + p.name + '“ wird mit allen Positionen entfernt.', function () {
+  SB.confirm('Pie löschen?', '<p class="sub">„' + E(p.name) + '“ wird mit allen Positionen entfernt.</p>', function () {
     var i = idxOf(p);
     if (i < 0) return;
     SB.state.pies.splice(i, 1);
@@ -253,7 +253,7 @@ SB.actions['hdDel'] = function (el) {
   var p = curPie(); if (!p) return;
   var k = +el.dataset.v, hd = p.holdings[k];
   if (!hd) return;
-  SB.confirm('Position löschen?', '„' + hd.name + '“ wird aus „' + p.name + '“ entfernt.', function () {
+  SB.confirm('Position löschen?', '<p class="sub">„' + E(hd.name) + '“ wird aus „' + E(p.name) + '“ entfernt.</p>', function () {
     p.holdings.splice(k, 1);
     SB.ui.hdEdit = null;
     SB.commit('Position „' + hd.name + '“ gelöscht');
@@ -263,7 +263,7 @@ SB.actions['hdDel'] = function (el) {
 
 SB.actions['pieToDepot'] = function () {
   var t = C.pieSum(SB.state).total;
-  SB.confirm('Depotwert überschreiben?', 'Der Depotwert wird von ' + SB.eur(SB.state.depot) + ' auf ' + SB.eur(t) + ' gesetzt.', function () {
+  SB.confirm('Depotwert überschreiben?', '<p class="sub">Der Depotwert wird von ' + SB.eur(SB.state.depot) + ' auf ' + SB.eur(t) + ' gesetzt.</p>', function () {
     SB.state.depot = t;
     SB.commit('Depotwert aus Pies übernommen');
     SB.toast('Depotwert auf ' + SB.eur(t) + ' gesetzt', 'ok');

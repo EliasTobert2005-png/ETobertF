@@ -212,6 +212,16 @@ SB.actions['chartpt'] = function (el) {
   SB.toast(SB.dateDE(p.date) + ' · ' + SB.eur(p.v) + ' · ' + p.src);
 };
 SB.actions['export'] = function () { SB.download(); };
+SB.actions['backupMode'] = function (el) {
+  var v = el.dataset.v === 'krypt' ? 'krypt' : 'klar';
+  if (v === 'krypt' && !(SB.cryptoOk && SB.cryptoOk())) {
+    SB.toast('Verschlüsseln braucht https oder localhost', 'bad');
+    return;
+  }
+  SB.meta.backupMode = v;
+  SB.persistMeta();
+  SB.render();
+};
 SB.actions['import'] = function () { document.getElementById('fileJson').click(); };
 SB.actions['sample'] = function () {
   SB.confirm('Beispieldaten laden?', '<p class="sub">Es werden <b>klar markierte Beispieldaten</b> geladen (fiktive Person, 4.000 € Vermögen, 2.540 € Einnahmen). Alle jetzigen Daten werden ersetzt. Rückgängig ist möglich.</p>', function () {

@@ -118,14 +118,32 @@ SB.views.planner = function () {
   var lb = SB.meta && SB.meta.lastBackup;
   var since = lb ? SB.daysBetween(lb, SB.today()) : null;
   var warn = (!lb && SB.dirtyCount > 0) || (since !== null && since >= 30);
+  var mode = (SB.meta && SB.meta.backupMode) === 'krypt' ? 'krypt' : 'klar';
+  var kann = SB.cryptoOk && SB.cryptoOk();
+  if (mode === 'krypt' && !kann) mode = 'klar';
+  var name = mode === 'krypt' ? SB.exportName().replace(/\.json$/, '') + '-verschluesselt.json' : SB.exportName();
+
   h += SB.card('<h2>Datensicherung</h2>' +
-    '<p class="sub">Die Sicherung liegt als Klartext-JSON auf deinem Gerät. Bei neuer Webadresse hier wieder einlesen.</p>' +
+    '<p class="sub">Die Sicherung liegt als Datei auf deinem Gerät. Bei neuer Webadresse hier wieder einlesen.</p>' +
     SB.row('Letzte Sicherung', lb ? SB.dateDE(lb) + ' <span class="tiny">vor ' + since + ' Tagen</span>' : '<span class="mut">noch keine</span>') +
     SB.row('Änderungen in dieser Sitzung', String(SB.dirtyCount)) +
-    SB.row('Dateiname', E(SB.exportName())) +
+    SB.row('Dateiname', E(name)) +
     (warn ? SB.note('Erinnerung: Es ist Zeit für eine neue Sicherung.', 'w') : '') +
-    '<div class="btns" style="margin-top:12px">' + SB.btn('Sicherung herunterladen', 'export', { cls: 'btn-p' }) + SB.btn('Sicherung laden', 'import') + '</div>' +
-    '<p class="tiny">Bewahre die Datei privat auf – sie gehört weder in einen Chat noch in ein Projekt.</p>');
+    '<div class="hr"></div>' +
+    '<p class="sub">Art der Sicherung</p>' +
+    SB.seg('backupMode', mode, [['klar', 'Klartext'], ['krypt', 'Mit Passwort']]) +
+    (mode === 'krypt'
+      ? SB.note('Die Datei ist dann nur mit deinem Passwort lesbar – auch in einer Cloud oder per Mail. ' +
+        '<b>Passwort vergessen heißt: diese Sicherung ist verloren.</b>', 'w')
+      : SB.note('Klartext: lesbar und von Hand reparierbar. Wer die Datei bekommt, sieht Gehalt, ' +
+        'Kontostände und jede Buchung.', 'i')) +
+    (kann ? '' : SB.note('Verschlüsseln braucht <b>https</b> oder <b>localhost</b>. ' +
+      'Als Datei geöffnet steht nur Klartext zur Verfügung.', 'w')) +
+    '<div class="btns" style="margin-top:12px">' +
+    SB.btn(mode === 'krypt' ? 'Verschlüsselt herunterladen' : 'Sicherung herunterladen', 'export', { cls: 'btn-p' }) +
+    SB.btn('Sicherung laden', 'import') + '</div>' +
+    '<p class="tiny">Bewahre die Datei privat auf – sie gehört weder in einen Chat noch in ein Projekt. ' +
+    'Eine verschlüsselte Sicherung erkennt Sparblick beim Einlesen von selbst und fragt nach dem Passwort.</p>');
   return h;
 };
 

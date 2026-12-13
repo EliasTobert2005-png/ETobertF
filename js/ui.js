@@ -35,7 +35,13 @@ SB.alert = function (title, html) {
   setTimeout(function () { no.focus(); }, 10);
 };
 SB.closeModal = function () { document.getElementById('modal').hidden = true; mYes = null; };
-SB.modalYes = function () { var f = mYes; SB.closeModal(); if (f) f(); };
+SB.modalYes = function () {
+  var f = mYes, b = document.getElementById('modalB'), vals = {};
+  /* Felder im Dialog vor dem Schließen auslesen (data-m = Schlüssel) */
+  if (b) Array.prototype.forEach.call(b.querySelectorAll('[data-m]'), function (el) { vals[el.dataset.m] = el.value; });
+  SB.closeModal();
+  if (f) f(vals);
+};
 
 /* ---------- Bausteine ---------- */
 SB.row = function (lab, val, cls, extra) {
