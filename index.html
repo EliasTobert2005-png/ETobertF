@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#101F4B">
+<meta name="theme-color" content="#F1F3FA" id="themeColor">
 <title>Sparblick</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101F4B'/%3E%3Cpath d='M5 19c3-7 6-7 9 0s6 7 9 0' stroke='%2390E4D7' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101F4B'/%3E%3Cpath d='M5 19c3-7 6-7 9 0s6 7 9 0' stroke='%239CC4FF' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>/* Darstellung vor dem ersten Zeichnen setzen – kein Aufblitzen */
+(function(){try{var m=JSON.parse(localStorage.getItem('sparblick1_meta')||'{}');
+document.documentElement.setAttribute('data-theme',m.theme==='light'||m.theme==='dark'?m.theme:'auto');}catch(e){
+document.documentElement.setAttribute('data-theme','auto');}})();</script>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -15,8 +19,15 @@
   <div class="top-in">
     <div class="brand"><span class="wave">&#8767;</span> Sparblick</div>
     <div class="top-btns">
-      <button class="btn btn-s" id="undoBtn" type="button" title="Letzte Änderung rückgängig machen">Rückgängig</button>
-      <button class="btn btn-s btn-p" id="saveBtn" type="button" title="Daten als JSON sichern">Sichern</button>
+      <button class="btn btn-s btn-i" id="themeBtn" type="button" title="Darstellung wechseln" aria-label="Darstellung wechseln"></button>
+      <button class="btn btn-s" id="undoBtn" type="button" title="Letzte Änderung rückgängig machen" aria-label="Rückgängig">
+        <span class="lbl">Rückgängig</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>
+      </button>
+      <button class="btn btn-s btn-p" id="saveBtn" type="button" title="Daten als JSON sichern" aria-label="Sichern">
+        <span class="lbl">Sichern</span>
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></span>
+      </button>
     </div>
   </div>
 </header>

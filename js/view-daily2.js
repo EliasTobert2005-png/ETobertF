@@ -22,7 +22,7 @@ SB.tools.car = function () {
   h += '<section class="free-card"><div class="k">Voraussichtlich bei Rückgabe</div>' +
     '<div class="v">' + SB.km(r.proj) + '</div>' +
     '<p class="k" style="margin-top:4px">' + (over ? 'Das Limit wird um ' + SB.km(-r.gap) + ' überschritten' : 'Noch ' + SB.km(r.gap) + ' Abstand zum Limit') + '</p>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Gefahren', SB.km(r.driven)) +
     SB.row('Übrig bis zum Limit', SB.km(r.left)) +
     SB.row('Tagesdurchschnitt', SB.num(r.perDay, 1) + ' km') + '</section>';
@@ -130,7 +130,7 @@ SB.tools.flow = function () {
   h += '<section class="free-card"><div class="k">Tagesbudget bis zum Gehalt</div>' +
     '<div class="v">' + SB.eur(b.perDay) + '</div>' +
     '<p class="k" style="margin-top:4px">' + b.days + ' Tag' + (b.days === 1 ? '' : 'e') + ' · Gehalt am ' + SB.dateDE(b.pay) + '</p>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Girostand heute', SB.eur(b.cash)) +
     SB.row('Offene Sparraten', '− ' + SB.eur(b.savings)) +
     SB.row('Offene Abbuchungen', '− ' + SB.eur(b.dueSum)) +
@@ -195,7 +195,7 @@ SB.tools.flat = function () {
 
   h += '<section class="free-card"><div class="k">Monatskosten der Wohnung</div>' +
     '<div class="v">' + SB.eur(r.month) + '</div>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Einmalig beim Einzug', SB.eur(r.movein), '', 'big') +
     SB.row('Frei heute', SB.eur(r.free)) +
     SB.row('Depotsparrate', '+ ' + SB.eur(r.rate)) +
@@ -321,7 +321,7 @@ SB.tools.redirect = function () {
     '<div style="margin-top:12px">' +
     SB.row('Auszugsziel ohne Umleitung', when(cmp.off.move)) +
     SB.row('Auszugsziel mit Umleitung', when(cmp.on.move)) +
-    '<div class="hr" style="background:rgba(255,255,255,.14)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Vermögensziel 1 ohne Umleitung', when(cmp.off.goal)) +
     SB.row('Vermögensziel 1 mit Umleitung', when(cmp.on.goal)) +
     '</div>' +
@@ -368,7 +368,7 @@ SB.tools.growth = function () {
   h += '<section class="free-card"><div class="k">Vermögensziel 2 in heutiger Kaufkraft</div>' +
     '<div class="v">' + SB.eur(g.todayValue) + '</div>' +
     '<p class="k" style="margin-top:4px">' + SB.eur0(g.goal2) + ' in ' + SB.num(g.years, 0) + ' Jahren bei ' + SB.pct(s.studio.growth.inf, 1) + ' Inflation</p>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Kaufkraftverlust', SB.eur(SB.r2(g.goal2 - g.todayValue))) +
     SB.row('Preisfaktor', '× ' + SB.num(g.factor, 3)) + '</section>';
 

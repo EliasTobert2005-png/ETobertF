@@ -43,7 +43,7 @@ SB.views.budget = function () {
   var delta = SB.r2(n.costs - C.baseCosts(s));
   h += '<section class="free-card"><div class="k">Zusätzlich frei im Monatsplan</div>' +
     '<div class="v">' + SB.eur(n.free) + '</div>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Einnahmen', SB.eur(n.income)) +
     SB.row('Gültige Kosten' + (delta ? ' <span class="tiny">inkl. ' + SB.sign(delta) + ' aus Zeitabschnitten</span>' : ''), '− ' + SB.eur(n.costs)) +
     SB.row('Depotsparrate', '− ' + SB.eur(n.rates.depot)) +

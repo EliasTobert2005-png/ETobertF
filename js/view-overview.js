@@ -35,7 +35,7 @@ SB.views.overview = function () {
     '<div style="margin-top:14px"><div class="k sub">' + E(C.seriesKeys[u.series]) + ' heute</div>' +
     '<div class="big-v">' + SB.eur(cur) + '</div>' +
     '<div class="sub" style="margin-top:2px">' + (pts.length > 1
-      ? 'Änderung seit ' + SB.dateDE(pts[0].date) + ': <b style="color:' + (delta < 0 ? '#FFB4C0' : '#A1EFE0') + '">' + SB.sign(delta) + '</b>'
+      ? 'Änderung seit ' + SB.dateDE(pts[0].date) + ': <b class="' + (delta < 0 ? 'd-down' : 'd-up') + '">' + SB.sign(delta) + '</b>'
       : 'Noch keine Änderung messbar') + '</div></div>' +
     '<div style="margin-top:10px">' + SB.chart(pts) + '</div>';
 
@@ -53,7 +53,7 @@ SB.views.overview = function () {
   h += '<section class="free-card"><div class="k">Zusätzlich frei im Monatsplan</div>' +
     '<div class="v">' + SB.eur(n.free) + '</div>' +
     '<p class="k" style="margin-top:4px">' + SB.ymDE(n.ym) + (n.free < 0 ? ' · Der Plan ist nicht gedeckt' : '') + '</p>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Gesamtvermögen', SB.eur(n.total), '', 'big') +
     SB.row('Einnahmen', SB.eur(n.income)) +
     SB.row('Ausgaben', '− ' + SB.eur(n.costs)) +

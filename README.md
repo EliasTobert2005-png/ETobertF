@@ -2,7 +2,7 @@
 
 Deutschsprachige Finanz-App als statische Web-App: HTML, CSS, JavaScript und SVG.
 Keine Anmeldung, keine Bankanbindung, keine Kursabfrage, keine Übertragung von Daten
-nach außen. Alles bleibt im Browser des Geräts.
+nach außen. Alles bleibt im Browser des Geräts. Mit Hell- und Dunkelmodus.
 
 ---
 
@@ -96,11 +96,56 @@ leeren Standardwerten ergänzt. Beträge sind Euro, Monate `JJJJ-MM`, Tage `JJJJ
 
 ---
 
-## 4 · Aufbau
+## 4 · Darstellung
+
+Drei Einstellungen, umschaltbar über das Symbol links oben neben „Rückgängig“
+oder über **Planer → Darstellung**:
+
+| Einstellung | Verhalten |
+|---|---|
+| **Automatisch** (Start) | Folgt der Systemeinstellung und wechselt mit ihr mit. |
+| **Hell** | Immer hell, unabhängig vom System. |
+| **Dunkel** | Immer dunkel, unabhängig vom System. |
+
+Die Wahl gilt **pro Gerät**, liegt im `localStorage` unter `sparblick1_meta` und steht
+bewusst **nicht** in der Sicherung – ein Umzug der Daten zieht die Darstellung nicht mit.
+Die Darstellung wird gesetzt, bevor die Seite zum ersten Mal gezeichnet wird; es blitzt
+beim Laden nichts hell auf.
+
+### Farben
+
+Alle Farben liegen als CSS-Variablen in `css/app.css`. Es gibt genau drei Blöcke:
+`:root` (hell), `:root[data-theme="dark"]` und ein `@media (prefers-color-scheme: dark)`
+für „Automatisch“. Im JavaScript steht keine einzige feste Farbe mehr – auch das
+Diagramm färbt sich über CSS-Klassen und wechselt daher ohne Neuzeichnen mit.
+
+| Rolle | Hell | Dunkel |
+|---|---|---|
+| Akzent (Diagrammlinie, aktive Auswahl im Dunklen) | `#9CC4FF` Eisblau | `#9CC4FF` |
+| Großer Betrag auf der Karte „Zusätzlich frei“ | `#BBD8FF` | `#C3DCFF` |
+| Seitenhintergrund | `#F1F3FA` | `#0A142E` |
+| Karten | `#FFFFFF` | `#132040` |
+| Schrift | `#17243F` | `#E9EEFB` |
+| Hervorhebung / aktive Navigation | `#293E77` auf Weiß | `#9CC4FF` auf Marineblau |
+| Dunkle Diagrammkarte | `#16254A` | `#16254A` |
+| Verlauf „Zusätzlich frei“ | `#203364` → `#343A80` | `#1C2C5C` → `#2E3578` |
+| Positiv | `#1D7A46` | `#6FD98F` |
+| Warnung | `#8F5E00` | `#F2C98A` |
+| Negativ | `#B22440` | `#FF9DAE` |
+
+Das Eisblau greift die Vorlagen auf: tiefes Marineblau mit silbrig-hellen Akzenten.
+Mint- und Türkistöne kommen nicht mehr vor – auch das frühere Erfolgsgrün wurde
+durch ein klares Grün ersetzt. Jede Farbpaarung ist auf WCAG-Kontrast geprüft
+(Fließtext und Bedienelemente mindestens 4,5:1, große Zahlen und die Diagrammlinie
+mindestens 3:1); der niedrigste gemessene Wert liegt bei 5,35:1.
+
+---
+
+## 5 · Aufbau
 
 ```
 index.html          Rahmen: Kopf, Inhalt, feste Navigation, Dialog
-css/app.css         Gestaltung, Hell-Design, Sicherheitsbereich des iPhone
+css/app.css         Farbvariablen, Hell- und Dunkelmodus, Sicherheitsbereich des iPhone
 js/core.js          Zustand, localStorage, Rückgängig, Export, Import mit Prüfung
 js/calc.js          Rechenkern: Budget, Zeitabschnitte, Prognose, Termine, Analysen
 js/ui.js            Bausteine: Karten, Zeilen, Felder, Diagramm, Kalender, Meldungen
@@ -110,7 +155,7 @@ js/view-goals.js    Sparziele
 js/view-planner.js  Planer
 js/view-daily.js    Alltag, Werkzeuge 1–6
 js/view-daily2.js   Alltag, Werkzeuge 7–13
-js/app.js           Navigation, Eingaben, Start
+js/app.js           Navigation, Eingaben, Darstellung, Start
 beispiel.json       Fiktives Beispiel, direkt importierbar
 ```
 
@@ -128,7 +173,7 @@ beispiel.json       Fiktives Beispiel, direkt importierbar
 
 ---
 
-## 5 · Rechenwege
+## 6 · Rechenwege
 
 ```
 Einnahmen        = Nettogehalt + Spesentage × Tagessatz
@@ -153,19 +198,22 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 
 ---
 
-## 6 · Geprüft
+## 7 · Geprüft
 
 * **73 Rechenprüfungen** (Rechenkern, Grenzwerte, Zahlen- und Datumsformate, JSON-Rundlauf,
   fehlerhafte Sicherungen).
 * **151 Oberflächenprüfungen** im Browser (alle fünf Ansichten, alle 13 Werkzeuge, Anlegen,
   Ändern, Löschen mit Rückfrage, doppelter CSV-Import, Monatswechsel, Neuladen, Rückgängig,
   JSON-Rundlauf, abgelehnte Sicherungen, 320 px und Desktop).
+* **57 Farb- und Darstellungsprüfungen** (Hell und Dunkel bei System hell und System dunkel,
+  Umschalter über alle drei Stufen, Dauerhaftigkeit, kein Aufblitzen beim Laden, keine
+  Mint-Rückstände, 17 Kontrastmessungen je Modus, Kopfzeile bei 320 px).
 * **11 Zusatzprüfungen** (Minus-Warnung, Sicherungserinnerung, antippbare Diagrammpunkte,
   Tastaturbedienung, Tippen mit direktem Klick auf einen Knopf).
 
 ---
 
-## 7 · Datenschutz
+## 8 · Datenschutz
 
 Es gibt keine Anmeldung, keine Konten, kein Tracking und keine ausgehenden Netzwerkanfragen.
 Buchungen, Gehalt, Kontostände und Sicherungen verlassen das Gerät nicht.

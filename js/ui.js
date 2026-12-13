@@ -105,7 +105,7 @@ SB.monthPicker = function (act, ym, opt) {
   opt = opt || {};
   return '<div class="field"><label>' + (opt.label || 'Monat') + '</label><span class="fin">' +
     '<button type="button" class="btn btn-s" data-act="' + E(act) + '" data-v="-1">‹</button>' +
-    '<input type="month" data-k="' + E(act) + '_in" data-t="monthjump" value="' + E(ym) + '" style="width:148px">' +
+    '<input type="month" data-k="' + E(act) + '_in" data-t="monthjump" value="' + E(ym) + '" style="width:168px;min-width:0">' +
     '<button type="button" class="btn btn-s" data-act="' + E(act) + '" data-v="1">›</button></span></div>';
 };
 
@@ -124,21 +124,22 @@ SB.chart = function (pts, opt) {
   var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); }).join(' ');
   var area = pts.length > 1 ? d + ' L' + X(tMax).toFixed(1) + ' ' + (H - pB) + ' L' + X(tMin).toFixed(1) + ' ' + (H - pB) + ' Z' : '';
   var dots = pts.map(function (p, i) {
+    var last = i === pts.length - 1;
     return '<g class="pt" data-act="chartpt" data-v="' + i + '">' +
       '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="11" fill="transparent"></circle>' +
-      '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 3.6) + '" fill="' + (i === pts.length - 1 ? '#fff' : '#90E4D7') + '" stroke="#182746" stroke-width="1.6"></circle></g>';
+      '<circle class="chart-dot' + (last ? ' last' : '') + '" cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (last ? 5 : 3.6) + '"></circle></g>';
   }).join('');
   var labs = '';
   if (pts.length > 1) {
-    labs = '<text x="' + pL + '" y="' + (H - 5) + '" fill="#8295BD" font-size="11">' + E(SB.dateShort(pts[0].date)) + '</text>' +
-      '<text x="' + (W - pR) + '" y="' + (H - 5) + '" fill="#8295BD" font-size="11" text-anchor="end">' + E(SB.dateShort(pts[pts.length - 1].date)) + '</text>';
+    labs = '<text class="chart-lab" x="' + pL + '" y="' + (H - 5) + '">' + E(SB.dateShort(pts[0].date)) + '</text>' +
+      '<text class="chart-lab" x="' + (W - pR) + '" y="' + (H - 5) + '" text-anchor="end">' + E(SB.dateShort(pts[pts.length - 1].date)) + '</text>';
   } else {
-    labs = '<text x="' + (W / 2) + '" y="' + (H - 5) + '" fill="#8295BD" font-size="11" text-anchor="middle">' + E(SB.dateDE(pts[0].date)) + '</text>';
+    labs = '<text class="chart-lab" x="' + (W / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + E(SB.dateDE(pts[0].date)) + '</text>';
   }
   return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Vermögensverlauf">' +
-    '<defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#90E4D7" stop-opacity=".30"/><stop offset="100%" stop-color="#90E4D7" stop-opacity="0"/></linearGradient></defs>' +
-    (area ? '<path d="' + area + '" fill="url(#gA)"/>' : '') +
-    (pts.length > 1 ? '<path d="' + d + '" fill="none" stroke="#90E4D7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+    '<defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop class="chart-stop-a" offset="0%"/><stop class="chart-stop-b" offset="100%"/></linearGradient></defs>' +
+    (area ? '<path class="chart-area" d="' + area + '" fill="url(#gA)"/>' : '') +
+    (pts.length > 1 ? '<path class="chart-line" d="' + d + '"/>' : '') +
     dots + labs + '</svg>';
 };
 

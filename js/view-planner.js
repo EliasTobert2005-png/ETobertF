@@ -119,6 +119,15 @@ SB.views.planner = function () {
     SB.row('Mit Bruder', SB.eur(W.shared), SB.cls(W.shared), 'big') +
     SB.row('Unterschied', SB.sign(W.diff), SB.cls(W.diff), 'strong'));
 
+  /* ---- Darstellung ---- */
+  var th = SB.theme(), nowT = SB.themeNow();
+  h += SB.card('<h2>Darstellung</h2>' +
+    '<p class="sub">Gilt nur für dieses Gerät und steht nicht in der Sicherung.</p>' +
+    SB.seg('theme', th, [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]) +
+    SB.row('Gerade aktiv', nowT === 'dark' ? 'Dunkel' : 'Hell') +
+    (th === 'auto' ? '<p class="tiny">Automatisch folgt der Systemeinstellung und wechselt mit ihr mit.</p>'
+                   : '<p class="tiny">Die Systemeinstellung wird übergangen.</p>'));
+
   /* ---- Datensicherung ---- */
   var lb = SB.meta && SB.meta.lastBackup;
   var since = lb ? SB.daysBetween(lb, SB.today()) : null;

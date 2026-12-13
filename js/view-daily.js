@@ -31,7 +31,7 @@ SB.tools.budget = function () {
   h += '<section class="free-card"><div class="k">Heute verfügbar pro Tag</div>' +
     '<div class="v">' + SB.eur(b.perDay) + '</div>' +
     '<p class="k" style="margin-top:4px">' + b.days + ' Tag' + (b.days === 1 ? '' : 'e') + ' bis zum Gehalt am ' + SB.dateDE(b.pay) + '</p>' +
-    '<div class="hr" style="background:rgba(255,255,255,.18)"></div>' +
+    '<div class="hr-d"></div>' +
     SB.row('Girostand heute', SB.eur(b.cash)) +
     SB.row('Offene Abbuchungen', '− ' + SB.eur(b.dueSum)) +
     SB.row('Offene Sparraten', '− ' + SB.eur(b.savings)) +
