@@ -7,8 +7,7 @@ SB.TOOLS = [
   ['budget', 'Tagesbudget'], ['books', 'Ausgaben & Buchungen'], ['per', 'Spesenkalender'],
   ['contracts', 'Verträge & Abbuchungen'], ['funds', 'Jahresrücklagen'], ['split', 'Depot & Pies'],
   ['car', 'Dienstwagen'], ['analysis', 'Buchungsanalyse'], ['flow', 'Kontoverlauf'],
-  ['flat', 'Wohnungscheck'], ['pay', 'Gehalt & Überstunden'], ['redirect', 'Zielumleitung'],
-  ['growth', 'Kaufkraft & Gehaltsplus']
+  ['pay', 'Gehalt & Überstunden'], ['redirect', 'Zielumleitung']
 ];
 var MONTHLY = { books: 1, per: 1, analysis: 1, pay: 1 };
 

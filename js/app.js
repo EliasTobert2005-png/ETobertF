@@ -7,7 +7,7 @@ SB.ui = {
   view: 'overview', tool: 'budget', month: SB.nowYM(),
   series: 'depot', range: '1j',
   costEdit: null, costName: '', costVal: '',
-  phEdit: null, phForm: null, closeForm: null, whatIf: {},
+  phEdit: null, phForm: null, closeForm: null,
   bookForm: null, ctEdit: null, ctForm: null, ctDates: null,
   fdEdit: null, fdForm: null, spForm: null, evForm: null, payForm: null,
   wWeek: -1, pie: null, pieTab: 'hold', pieMode: 'fix', pieForm: null, hdForm: null, hdEdit: null, pieAmt: ''
@@ -20,7 +20,6 @@ var KMAP = {
   phDepot: ['phForm', 'depot'], phReserve: ['phForm', 'reserve'], phMove: ['phForm', 'move'],
   clDepot: ['closeForm', 'depot'], clReserve: ['closeForm', 'reserve'], clMove: ['closeForm', 'move'],
   clSpent: ['closeForm', 'spent'], clDaily: ['closeForm', 'daily'], clBudget: ['closeForm', 'budget'],
-  wfIncl: ['whatIf', 'incl', 1], wfAlone: ['whatIf', 'alone', 1], wfShared: ['whatIf', 'shared', 1],
   bkVal: ['bookForm', 'val'], bkDate: ['bookForm', 'date'], bkName: ['bookForm', 'name'], bkCat: ['bookForm', 'cat'],
   ctName: ['ctForm', 'name'], ctAmount: ['ctForm', 'amount'], ctDate: ['ctForm', 'date'],
   ctFreq: ['ctForm', 'freq'], ctEnd: ['ctForm', 'end'], ctNotice: ['ctForm', 'notice'],

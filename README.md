@@ -106,6 +106,10 @@ Fehlende optionale Bereiche werden mit leeren Standardwerten ergänzt. Beträge 
 Monate `JJJJ-MM`, Tage `JJJJ-MM-TT`. Ältere Sicherungen ohne `weight` und `pies` lassen sich
 unverändert übernehmen; die beiden Bereiche starten dann leer.
 
+`studio.flat` und `studio.growth` gehörten zu Werkzeugen, die es nicht mehr gibt
+(Wohnungscheck, Kaufkraft & Gehaltsplus). Die Felder werden weiterhin gelesen, geprüft und
+mitgeschrieben, damit ältere Sicherungen nichts verlieren – nur anzeigen tut sie niemand mehr.
+
 ---
 
 ## 4 · Darstellung
@@ -170,7 +174,7 @@ js/view-budget.js   Budget
 js/view-goals.js    Sparziele
 js/view-planner.js  Planer
 js/view-daily.js    Alltag, Werkzeuge 1–6
-js/view-daily2.js   Alltag, Werkzeuge 7–13
+js/view-daily2.js   Alltag, Werkzeuge 7–11
 js/view-weight.js   Gewicht
 js/view-pies.js     Pies: Portfolios mit Zielgewichtung (im Werkzeug „Depot & Pies“)
 js/app.js           Navigation, Eingaben, Darstellung, Start
@@ -183,10 +187,10 @@ beispiel.json       Fiktives Beispiel, direkt importierbar
    Auszugstopf, Gesamt; 3M / 1J / Alle), freier Betrag, Rücklagen-Fortschritt, drei Kontostände.
 2. **Budget** – Einnahmen, Telekom-Eigenanteil, monatliche Ausgaben, freier Betrag, Plan gegen Ist.
 3. **Sparziele** – Aufteilung der Depotrate, Rücklagenziele, zwei Vermögensziele, Zehnjahresprognose.
-4. **Planer** – Monatsplan, Zeitabschnitte, Auszugstermin, Monatsabschluss, „Was wäre, wenn?“, Datensicherung.
-5. **Alltag** – 13 Werkzeuge über ein Auswahlmenü: Tagesbudget, Ausgaben & Buchungen, Spesenkalender,
+4. **Planer** – Monatsplan, Zeitabschnitte, Auszugstermin, Monatsabschluss, Darstellung, Datensicherung.
+5. **Alltag** – 11 Werkzeuge über ein Auswahlmenü: Tagesbudget, Ausgaben & Buchungen, Spesenkalender,
    Verträge & Abbuchungen, Jahresrücklagen, **Depot & Pies**, Dienstwagen, Buchungsanalyse,
-   Kontoverlauf, Wohnungscheck, Gehalt & Überstunden, Zielumleitung, Kaufkraft & Gehaltsplus.
+   Kontoverlauf, Gehalt & Überstunden, Zielumleitung.
    Die Monatswahl gilt für alle monatsbezogenen Werkzeuge.
 6. **Gewicht** – Wochentracker: bis zu sieben Tageswerte je Woche, Schnitt aus den vorhandenen Tagen,
    Vergleich zur Vorwoche und zu Woche 1, Zielgewicht, Notiz je Woche, Verlaufsdiagramm mit
@@ -236,12 +240,12 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 
 ## 7 · Geprüft
 
-* **73 Rechenprüfungen** (Rechenkern, Grenzwerte, Zahlen- und Datumsformate, JSON-Rundlauf,
-  fehlerhafte Sicherungen).
+* **75 Rechenprüfungen** (Rechenkern, Grenzwerte, Zahlen- und Datumsformate, JSON-Rundlauf,
+  fehlerhafte Sicherungen, Daten abgelegter Werkzeuge).
 * **95 Rechenprüfungen für Gewicht und Pies** (Schnitt aus Teilwochen, Lücken im Verlauf,
   Ist-Anteile, Ausgleich, beide Verteilarten, normierte Zielgewichte, Randfälle mit null,
   JSON-Rundlauf, elf Arten kaputter Sicherungen).
-* **151 Oberflächenprüfungen** im Browser (alle Ansichten, alle 13 Werkzeuge, Anlegen,
+* **147 Oberflächenprüfungen** im Browser (alle Ansichten, alle 11 Werkzeuge, Anlegen,
   Ändern, Löschen mit Rückfrage, doppelter CSV-Import, Monatswechsel, Neuladen, Rückgängig,
   JSON-Rundlauf, abgelehnte Sicherungen, 320 px und Desktop).
 * **127 Oberflächenprüfungen für Gewicht und Pies** (Eingabe, Grenzen, Rückgängig, Löschen mit

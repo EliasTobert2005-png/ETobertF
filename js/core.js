@@ -105,6 +105,8 @@ SB.defaults = function () {
     pies: [],
     studio: {
       pays: {},
+      /* flat und growth haben kein Werkzeug mehr. Die Felder bleiben, damit
+         ältere Sicherungen weiterhin verlustfrei gelesen und geschrieben werden. */
       flat: { month: '', cold: 0, utilities: 0, power: 0, park: 0, deposit: 0, setup: 0, replace: 0 },
       events: [],
       growth: { years: 10, inf: 2, raise: 2, pct: 50 },

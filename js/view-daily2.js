@@ -179,46 +179,6 @@ SB.actions['ev-del'] = function (el) {
   }, 'Löschen');
 };
 
-/* ===================== 10 · Wohnungscheck ===================== */
-SB.tools.flat = function () {
-  var s = SB.state, r = C.flat(s), h = '';
-  h += SB.card('<h2>Wohnungscheck</h2>' +
-    SB.field('Geplanter Einzug', 'studio.flat.month', 'month', { unit: '' }) +
-    SB.field('Kaltmiete', 'studio.flat.cold', 'money') +
-    SB.field('Nebenkosten inkl. Heizung', 'studio.flat.utilities', 'money') +
-    SB.field('Strom', 'studio.flat.power', 'money') +
-    SB.field('Stellplatz', 'studio.flat.park', 'money') +
-    '<div class="hr"></div>' +
-    SB.field('Kaution', 'studio.flat.deposit', 'money') +
-    SB.field('Einrichtung / Umzug', 'studio.flat.setup', 'money') +
-    SB.field('Heute enthaltene Wohnkosten', 'studio.flat.replace', 'money', { hint: 'entfallen beim Auszug' }));
-
-  h += '<section class="free-card"><div class="k">Monatskosten der Wohnung</div>' +
-    '<div class="v">' + SB.eur(r.month) + '</div>' +
-    '<div class="hr-d"></div>' +
-    SB.row('Einmalig beim Einzug', SB.eur(r.movein), '', 'big') +
-    SB.row('Frei heute', SB.eur(r.free)) +
-    SB.row('Depotsparrate', '+ ' + SB.eur(r.rate)) +
-    SB.row('Ersetzte Wohnkosten', '+ ' + SB.eur(r.replace)) +
-    SB.row('Neue Monatskosten', '− ' + SB.eur(r.month)) +
-    SB.row('Für Depot und Puffer', SB.eur(r.rest), '', 'strong big') + '</section>';
-
-  h += SB.card('<h2>Bewertung</h2>' +
-    (r.rest >= 0
-      ? SB.note('Nach dem Umzug bleiben <b>' + SB.eur(r.rest) + '</b> im Monat. Davon wäre eine ETF-Rate von bis zu <b>' + SB.eur(r.etf) + '</b> möglich.', 'g')
-      : SB.note('Die Wohnung übersteigt den Spielraum um <b>' + SB.eur(-r.rest) + '</b> im Monat. Es bliebe keine ETF-Rate.', 'e')) +
-    SB.row('Mögliche ETF-Rate', SB.eur(r.etf), '', 'strong') +
-    (SB.isYM(s.studio.flat.month) ? SB.row('Auszugstopf bis ' + SB.ymShort(s.studio.flat.month),
-      (function () {
-        var m = SB.ymDiff(s.studio.flat.month, SB.nowYM());
-        if (m <= 0) return '<span class="mut">Termin liegt nicht in der Zukunft</span>';
-        var sim = C.simulate(m, { state: s });
-        var v = sim.length ? sim[sim.length - 1].move : SB.n(s.move);
-        return SB.eur(v) + (v >= r.movein ? ' ' + SB.tag('reicht', 'g') : ' ' + SB.tag('es fehlen ' + SB.eur(SB.r2(r.movein - v)), 'e'));
-      })()) : ''));
-  return h;
-};
-
 /* ===================== 11 · Gehalt & Überstunden ===================== */
 SB.tools.pay = function () {
   var s = SB.state, ym = SB.ui.month, h = '';
@@ -350,38 +310,5 @@ SB.actions['rd-off'] = function () {
     SB.state.autoShare = null;
     SB.commit('Zielumleitung abgeschaltet');
   }, 'Abschalten');
-};
-
-/* ===================== 13 · Kaufkraft & Gehaltsplus ===================== */
-SB.tools.growth = function () {
-  var s = SB.state, g = C.growth(s), h = '';
-  h += SB.card('<h2>Annahmen</h2>' +
-    SB.field('Laufzeit', 'studio.growth.years', 'int', { unit: 'J', hint: '0–100' }) +
-    SB.field('Inflation', 'studio.growth.inf', 'pct') +
-    SB.field('Jährliches Plus beim Monatsnetto', 'studio.growth.raise', 'pct') +
-    SB.field('Davon investiert', 'studio.growth.pct', 'pct', { hint: '0–100' }) +
-    '<div class="hr"></div>' +
-    SB.row('Monatsnetto heute', SB.eur(s.salary)) +
-    SB.row('Depotsparrate heute', SB.eur(s.monthly)) +
-    SB.row('Jahresrendite', SB.pct(s.ret, 1)));
-
-  h += '<section class="free-card"><div class="k">Vermögensziel 2 in heutiger Kaufkraft</div>' +
-    '<div class="v">' + SB.eur(g.todayValue) + '</div>' +
-    '<p class="k" style="margin-top:4px">' + SB.eur0(g.goal2) + ' in ' + SB.num(g.years, 0) + ' Jahren bei ' + SB.pct(s.studio.growth.inf, 1) + ' Inflation</p>' +
-    '<div class="hr-d"></div>' +
-    SB.row('Kaufkraftverlust', SB.eur(SB.r2(g.goal2 - g.todayValue))) +
-    SB.row('Preisfaktor', '× ' + SB.num(g.factor, 3)) + '</section>';
-
-  h += SB.card('<h2>Depot mit und ohne Gehaltsplus</h2>' +
-    SB.row('Ohne Erhöhung', SB.eur(g.plain), '', 'big') +
-    SB.row('Mit jährlicher Erhöhung', SB.eur(g.raised), '', 'big') +
-    SB.row('Unterschied', SB.sign(g.diff), SB.cls(g.diff), 'strong big') +
-    SB.row('Zusätzliche Rate am Ende', SB.eur(g.lastExtra)) +
-    '<p class="tiny">Die erste Erhöhung wirkt ab Monat 13; danach steigt das Monatsnetto jährlich gestaffelt, und der gewählte Anteil davon wird zusätzlich investiert.</p>' +
-    (g.steps.length ? '<details style="margin-top:10px"><summary class="sub">Jahreswerte</summary><div class="scroll-x" style="margin-top:8px"><table class="tbl"><thead><tr><th>Jahr</th><th>ohne</th><th>mit</th><th>Zusatzrate</th></tr></thead><tbody>' +
-      g.steps.map(function (x) {
-        return '<tr><td>' + x.year + '</td><td>' + SB.num(x.plain, 0) + '</td><td>' + SB.num(x.raised, 0) + '</td><td>' + SB.num(x.extra) + '</td></tr>';
-      }).join('') + '</tbody></table></div></details>' : ''));
-  return h;
 };
 })(window);

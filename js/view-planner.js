@@ -103,22 +103,6 @@ SB.views.planner = function () {
         '<div class="item-a">' + SB.btn('Laden', 'cl-load', { v: m, cls: 'btn-s' }) + SB.btn('Löschen', 'cl-del', { v: m, cls: 'btn-s btn-d' }) + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">Noch keine Monatsabschlüsse. Jeder Abschluss ergänzt den Vermögensverlauf.</div>'));
 
-  /* ---- Was wäre, wenn? ---- */
-  var wf = u.whatIf || {};
-  var incl = wf.incl === undefined ? '' : wf.incl, al = wf.alone === undefined ? '' : wf.alone, sh = wf.shared === undefined ? '' : wf.shared;
-  var W = C.whatIf(s, SB.parseNum(incl) || 0, SB.parseNum(al) || 0, SB.parseNum(sh) || 0);
-  h += SB.card('<h2>Was wäre, wenn?</h2>' +
-    '<p class="sub">Vergleicht allein wohnen und mit Bruder. Der Plan bleibt unverändert.</p>' +
-    '<div class="grid2">' +
-    '<div class="stack"><label>Bisher enthaltene Wohnkosten</label>' + SB.input('wfIncl', 'money', incl, { wide: true, ph: '0,00' }) + '</div>' +
-    '<div class="stack"><label>Neue Wohnkosten: allein</label>' + SB.input('wfAlone', 'money', al, { wide: true, ph: '0,00' }) + '</div>' +
-    '<div class="stack"><label>Neue Wohnkosten: mit Bruder</label>' + SB.input('wfShared', 'money', sh, { wide: true, ph: '0,00' }) + '</div>' +
-    '</div><div class="hr"></div>' +
-    SB.row('Frei heute', SB.eur(W.base)) +
-    SB.row('Allein wohnen', SB.eur(W.alone), SB.cls(W.alone), 'big') +
-    SB.row('Mit Bruder', SB.eur(W.shared), SB.cls(W.shared), 'big') +
-    SB.row('Unterschied', SB.sign(W.diff), SB.cls(W.diff), 'strong'));
-
   /* ---- Darstellung ---- */
   var th = SB.theme(), nowT = SB.themeNow();
   h += SB.card('<h2>Darstellung</h2>' +

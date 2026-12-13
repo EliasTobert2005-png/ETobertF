@@ -415,17 +415,6 @@ C.car = function (s) {
   };
 };
 
-/* ---------- Wohnungscheck ---------- */
-C.flat = function (s) {
-  s = s || SB.state;
-  var f = s.studio.flat;
-  var month = SB.r2(SB.n(f.cold) + SB.n(f.utilities) + SB.n(f.power) + SB.n(f.park));
-  var movein = SB.r2(month + SB.n(f.deposit) + SB.n(f.setup));
-  var n = C.now(s);
-  var rest = SB.r2(n.free + n.rates.depot + SB.n(f.replace) - month);
-  return { month: month, movein: movein, rest: rest, etf: Math.max(0, rest), free: n.free, rate: n.rates.depot, replace: SB.n(f.replace) };
-};
-
 /* ---------- Gehalt & Überstunden ---------- */
 C.ot = function (s) {
   s = s || SB.state;
@@ -433,32 +422,6 @@ C.ot = function (s) {
   var gross = SB.r2(SB.n(o.hours) * SB.n(o.wage) * (1 + SB.n(o.bonus) / 100));
   var days = SB.n(o.day) > 0 ? SB.n(o.hours) / SB.n(o.day) : 0;
   return { gross: gross, days: days };
-};
-
-/* ---------- Kaufkraft & Gehaltsplus ---------- */
-C.growth = function (s) {
-  s = s || SB.state;
-  var g = s.studio.growth;
-  var years = Math.max(0, Math.min(100, SB.n(g.years)));
-  var months = Math.round(years * 12);
-  var gm = Math.pow(1 + SB.n(s.ret) / 100, 1 / 12);
-  var base = SB.n(s.monthly), salary = SB.n(s.salary);
-  var raise = SB.n(g.raise) / 100, part = SB.n(g.pct) / 100;
-  var a = SB.n(s.depot), b = SB.n(s.depot), steps = [];
-  for (var i = 1; i <= months; i++) {
-    a = a * gm + base;
-    var yr = Math.floor((i - 1) / 12);                 // erste Erhöhung ab Monat 13
-    var extra = yr > 0 ? salary * (Math.pow(1 + raise, yr) - 1) * part : 0;
-    b = b * gm + base + extra;
-    if (i % 12 === 0) steps.push({ year: i / 12, plain: a, raised: b, extra: SB.r2(extra) });
-  }
-  var real = Math.pow(1 + SB.n(g.inf) / 100, years);
-  return {
-    years: years, plain: a, raised: b, diff: SB.r2(b - a),
-    goal2: SB.n(s.goal2), todayValue: real > 0 ? SB.n(s.goal2) / real : SB.n(s.goal2),
-    factor: real, steps: steps,
-    lastExtra: months >= 12 ? SB.r2(salary * (Math.pow(1 + raise, Math.floor((months - 1) / 12)) - 1) * part) : 0
-  };
 };
 
 /* ---------- Buchungsanalyse ---------- */
@@ -518,14 +481,6 @@ C.redirectCompare = function (share, s) {
     on: { move: C.moveReach({ state: s, share: share, maxMonths: max }), goal: C.reachMonth(s.goal, { state: s, share: share, maxMonths: max }) },
     share: share, max: max
   };
-};
-
-/* ---------- Was wäre, wenn? ---------- */
-C.whatIf = function (s, costNow, alone, shared) {
-  s = s || SB.state;
-  var n = C.now(s);
-  function v(cost) { return SB.r2(n.free + SB.n(costNow) - SB.n(cost)); }
-  return { base: n.free, included: SB.n(costNow), alone: v(alone), shared: v(shared), diff: SB.r2(v(shared) - v(alone)) };
 };
 
 /* ---------- Gewicht: Wochen ---------- */
