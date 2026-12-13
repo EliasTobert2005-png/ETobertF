@@ -1,0 +1,251 @@
+/* Sparblick · app.js — Navigation, Eingaben, Start */
+(function (w) {
+'use strict';
+var SB = w.SB, E = SB.esc;
+
+SB.ui = {
+  view: 'overview', tool: 'budget', month: SB.nowYM(),
+  series: 'depot', range: '1j',
+  costEdit: null, costName: '', costVal: '',
+  phEdit: null, phForm: null, closeForm: null, whatIf: {},
+  bookForm: null, ctEdit: null, ctForm: null, ctDates: null,
+  fdEdit: null, fdForm: null, spForm: null, evForm: null, payForm: null
+};
+
+/* ---------- Freie Eingabefelder → Oberflächenzustand ---------- */
+var KMAP = {
+  costName: ['costName'], costVal: ['costVal'],
+  phMonth: ['phForm', 'month'], phName: ['phForm', 'name'], phDelta: ['phForm', 'delta'],
+  phDepot: ['phForm', 'depot'], phReserve: ['phForm', 'reserve'], phMove: ['phForm', 'move'],
+  clDepot: ['closeForm', 'depot'], clReserve: ['closeForm', 'reserve'], clMove: ['closeForm', 'move'],
+  clSpent: ['closeForm', 'spent'], clDaily: ['closeForm', 'daily'], clBudget: ['closeForm', 'budget'],
+  wfIncl: ['whatIf', 'incl', 1], wfAlone: ['whatIf', 'alone', 1], wfShared: ['whatIf', 'shared', 1],
+  bkVal: ['bookForm', 'val'], bkDate: ['bookForm', 'date'], bkName: ['bookForm', 'name'], bkCat: ['bookForm', 'cat'],
+  ctName: ['ctForm', 'name'], ctAmount: ['ctForm', 'amount'], ctDate: ['ctForm', 'date'],
+  ctFreq: ['ctForm', 'freq'], ctEnd: ['ctForm', 'end'], ctNotice: ['ctForm', 'notice'],
+  fdName: ['fdForm', 'name'], fdTarget: ['fdForm', 'target'], fdBalance: ['fdForm', 'balance'], fdDate: ['fdForm', 'date'],
+  spBook: ['spForm', 'book', 1], spDaily: ['spForm', 'daily'],
+  evDate: ['evForm', 'date'], evName: ['evForm', 'name'], evVal: ['evForm', 'value'],
+  pyBase: ['payForm', 'base'], pyPer: ['payForm', 'per'], pyOver: ['payForm', 'over']
+};
+
+/* ---------- Zeichnen ---------- */
+var main = null, pointerDown = false, pendingRender = false;
+
+/* Ein Neuzeichnen während gedrückter Maus/Finger würde das gerade geklickte
+   Element ersetzen – der Klick ginge verloren. Deshalb aufschieben. */
+SB.render = function () {
+  if (pointerDown) { pendingRender = true; return; }
+  SB.draw();
+};
+function flushRender() {
+  if (!pendingRender) return;
+  pendingRender = false;
+  setTimeout(SB.draw, 0);
+}
+
+SB.draw = function () {
+  if (!main) main = document.getElementById('main');
+  var act = document.activeElement;
+  var fKey = act && act.dataset ? (act.dataset.f || act.dataset.k) : null;
+  var selEnd = act && act.setSelectionRange && act.type === 'text' ? act.selectionEnd : null;
+  var scroll = w.scrollY;
+
+  var fn = SB.views[SB.ui.view] || SB.views.overview;
+  var html = '';
+  try { html = fn(); }
+  catch (err) {
+    html = SB.card('<h2>Ansicht konnte nicht gezeichnet werden</h2>' + SB.note(E(String(err && err.message || err)), 'e'));
+    if (w.console) console.error(err);
+  }
+  main.innerHTML = html;
+
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-b'), function (b) {
+    if (b.dataset.view === SB.ui.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  var ub = document.getElementById('undoBtn');
+  if (ub) { ub.disabled = !SB.undoStack.length; ub.title = SB.undoStack.length ? 'Rückgängig: ' + SB.undoStack[SB.undoStack.length - 1].label + ' (' + SB.undoStack.length + '/' + SB.UNDO_MAX + ')' : 'Nichts zum Rückgängigmachen'; }
+
+  if (fKey) {
+    var el = main.querySelector('[data-f="' + fKey.replace(/"/g, '') + '"], [data-k="' + fKey.replace(/"/g, '') + '"]');
+    if (el && typeof el.focus === 'function') {
+      el.focus();
+      if (selEnd !== null && el.setSelectionRange) { try { el.setSelectionRange(selEnd, selEnd); } catch (e) {} }
+    }
+  }
+  w.scrollTo(0, scroll);
+};
+
+/* ---------- Eingaben ---------- */
+function readField(el) {
+  var path = el.dataset.f, type = el.dataset.t, raw = el.value;
+  if (type === 'money' || type === 'int' || type === 'pct') {
+    var v = SB.parseNum(raw);
+    if (!Number.isFinite(v)) {
+      el.classList.add('err');
+      SB.toast('„' + raw + '“ ist keine gültige Zahl', 'bad');
+      return null;
+    }
+    el.classList.remove('err');
+    if (type === 'int') v = Math.round(v);
+    var before = v;
+    v = SB.clamp(path, v);
+    if (v !== before) SB.toast('Wert auf ' + SB.num(v, type === 'money' ? 2 : 0) + ' begrenzt', 'bad');
+    return SB.r2(v);
+  }
+  if (type === 'month') { if (raw && !SB.isYM(raw)) { SB.toast('Ungültiger Monat', 'bad'); return null; } return raw; }
+  if (type === 'date') { if (raw && !SB.isISO(raw)) { SB.toast('Ungültiges Datum', 'bad'); return null; } return raw; }
+  return raw;
+}
+function labelOf(el) {
+  var f = el.closest ? el.closest('.field') : null;
+  var l = f ? f.querySelector('label') : null;
+  return l ? l.textContent.replace(/\s+/g, ' ').trim().replace(/ (0–31|0–100|−50 bis \+50|1–31|1–24|0–100)$/, '') : 'Wert';
+}
+
+/* Wert eines freien Feldes: zuerst der gemerkte, sonst der im Formular stehende */
+SB.kval = function (key, uiVal) {
+  if (uiVal !== undefined && uiVal !== null && uiVal !== '') return uiVal;
+  var el = document.querySelector('[data-k="' + String(key).replace(/"/g, '') + '"]');
+  return el ? el.value : uiVal;
+};
+
+function storeK(key, value) {
+  var m = KMAP[key];
+  if (!m) return false;
+  if (m.length === 1) SB.ui[m[0]] = value;
+  else { if (!SB.ui[m[0]]) SB.ui[m[0]] = {}; SB.ui[m[0]][m[1]] = value; }
+  return !!m[2];
+}
+
+/* Laufende Eingabe nur merken – niemals neu zeichnen */
+function onInput(ev) {
+  var el = ev.target;
+  if (!el || !el.dataset || !el.dataset.k) return;
+  if (el.dataset.t === 'monthjump' || el.dataset.k === 'tool' || el.dataset.k.indexOf('cat_') === 0) return;
+  storeK(el.dataset.k, el.value);
+}
+
+function onChange(ev) {
+  var el = ev.target;
+  if (!el || !el.dataset) return;
+
+  /* Zustandsgebundene Felder */
+  if (el.dataset.f) {
+    var old = SB.get(el.dataset.f);
+    var v = readField(el);
+    if (v === null) { SB.render(); return; }
+    if (String(old) === String(v)) { SB.render(); return; }
+    SB.set(el.dataset.f, v);
+    SB.commit(labelOf(el) + ' geändert', true);
+    SB.toast('Gespeichert', 'ok');
+    return;
+  }
+  if (!el.dataset.k) return;
+  var key = el.dataset.k;
+
+  /* Monatssprung über Datumsfeld */
+  if (el.dataset.t === 'monthjump') {
+    if (SB.isYM(el.value)) { SB.ui.month = el.value; SB.render(); }
+    else SB.toast('Ungültiger Monat', 'bad');
+    return;
+  }
+  /* Werkzeugauswahl */
+  if (key === 'tool') { SB.ui.tool = el.value; SB.ui.ctDates = null; SB.render(); return; }
+  /* Kategorie einer Buchung ändern */
+  if (key.indexOf('cat_') === 0) {
+    var i = +key.slice(4), b = SB.state.extra.books[i];
+    if (b && b.cat !== el.value) { b.cat = el.value; SB.commit('Kategorie geändert'); }
+    return;
+  }
+  if (storeK(key, el.value)) SB.render();
+}
+
+function onClick(ev) {
+  var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!el) return;
+  var fn = SB.actions[el.dataset.act];
+  if (!fn) return;
+  ev.preventDefault();
+  try { fn(el, ev); }
+  catch (err) { SB.toast('Aktion fehlgeschlagen', 'bad'); if (w.console) console.error(err); }
+}
+
+/* ---------- Allgemeine Aktionen ---------- */
+SB.actions['series'] = function (el) { SB.ui.series = el.dataset.v; SB.render(); };
+SB.actions['range'] = function (el) { SB.ui.range = el.dataset.v; SB.render(); };
+SB.actions['chartpt'] = function (el) {
+  var pts = SB.calc.seriesRange(SB.calc.series(SB.ui.series, SB.state), SB.ui.range);
+  var p = pts[+el.dataset.v]; if (!p) return;
+  SB.toast(SB.dateDE(p.date) + ' · ' + SB.eur(p.v) + ' · ' + p.src);
+};
+SB.actions['export'] = function () { SB.download(); };
+SB.actions['import'] = function () { document.getElementById('fileJson').click(); };
+SB.actions['sample'] = function () {
+  SB.confirm('Beispieldaten laden?', '<p class="sub">Es werden <b>klar markierte Beispieldaten</b> geladen (fiktive Person, 4.000 € Vermögen, 2.540 € Einnahmen). Alle jetzigen Daten werden ersetzt. Rückgängig ist möglich.</p>', function () {
+    SB.undoStack.push({ label: 'Beispieldaten geladen', snap: SB.clone(SB.state), at: Date.now() });
+    if (SB.undoStack.length > SB.UNDO_MAX) SB.undoStack.shift();
+    SB.apply(SB.sample().state, 'Beispieldaten geladen');
+  }, 'Laden');
+};
+SB.actions['goto'] = function (el) { SB.ui.view = el.dataset.v; SB.render(); };
+
+/* ---------- Start ---------- */
+function init() {
+  main = document.getElementById('main');
+  SB.load();
+
+  document.getElementById('undoBtn').addEventListener('click', function () { SB.undo(); });
+  document.getElementById('saveBtn').addEventListener('click', function () { SB.download(); });
+  document.getElementById('modalYes').addEventListener('click', function () { SB.modalYes(); });
+  document.getElementById('modalNo').addEventListener('click', function () { SB.closeModal(); });
+  document.getElementById('modal').addEventListener('click', function (e) { if (e.target.id === 'modal') SB.closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !document.getElementById('modal').hidden) SB.closeModal();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-b'), function (b) {
+    b.addEventListener('click', function () {
+      SB.ui.view = b.dataset.view;
+      SB.render();
+      main.scrollIntoView({ block: 'start' });
+      w.scrollTo(0, 0);
+    });
+  });
+
+  main.addEventListener('input', onInput);
+  main.addEventListener('change', onChange);
+  main.addEventListener('click', onClick);
+
+  document.addEventListener('pointerdown', function () { pointerDown = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(function (t) {
+    document.addEventListener(t, function () { pointerDown = false; flushRender(); }, true);
+  });
+  w.addEventListener('blur', function () { pointerDown = false; flushRender(); });
+
+  document.getElementById('fileJson').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    SB.readFile(f, 5, function (txt, name) { SB.importText(txt, name); });
+    e.target.value = '';
+  });
+  document.getElementById('fileCsv').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    SB.readFile(f, 5, function (txt, name) { SB.csvImport(txt, name); });
+    e.target.value = '';
+  });
+
+  SB.render();
+
+  /* Erinnerung an die nächste Sicherung */
+  var lb = SB.meta && SB.meta.lastBackup;
+  var since = lb ? SB.daysBetween(lb, SB.today()) : null;
+  if (!SB.isEmpty && (since === null || since >= 30)) {
+    setTimeout(function () {
+      SB.toast(since === null ? 'Noch keine Sicherung vorhanden – oben auf „Sichern“' : 'Letzte Sicherung vor ' + since + ' Tagen', 'bad');
+    }, 900);
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+})(window);

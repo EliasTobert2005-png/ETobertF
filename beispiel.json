@@ -1,0 +1,28 @@
+{
+  "format": "sparblick-2",
+  "state": {
+    "depot": 3000,
+    "reserve": 900,
+    "move": 100,
+    "salary": 2400,
+    "days": 10,
+    "perday": 14,
+    "monthly": 500,
+    "stocks": 10,
+    "ret": 5,
+    "resRate": 200,
+    "moveRate": 100,
+    "resGoal": 1000,
+    "moveGoal": 3000,
+    "goal": 100000,
+    "goal2": 1000000,
+    "tele": 100,
+    "bro": 20,
+    "sis": 10,
+    "parents": 10,
+    "costs": [["Fixkosten", 700], ["Alltag", 300]],
+    "phases": [],
+    "closings": {},
+    "deadline": "2028-01"
+  }
+}
