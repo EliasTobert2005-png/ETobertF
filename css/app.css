@@ -146,7 +146,8 @@ h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
 p{margin:0}
 
 /* ---------- Kopf ---------- */
-.top{position:sticky;top:0;z-index:40;background:var(--top-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:40;background:var(--top-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top)}
 .top-in{max-width:780px;margin:0 auto;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{font-size:19px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .wave{color:var(--act);font-size:22px;line-height:1}

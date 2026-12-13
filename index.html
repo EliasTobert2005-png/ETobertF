@@ -6,6 +6,14 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F1F3FA" id="themeColor">
 <title>Sparblick</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="application-name" content="Sparblick">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sparblick">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="mask-icon" href="icons/icon.svg" color="#293E77">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101F4B'/%3E%3Cpath d='M5 19c3-7 6-7 9 0s6 7 9 0' stroke='%239CC4FF' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>/* Darstellung vor dem ersten Zeichnen setzen – kein Aufblitzen */
 (function(){try{var m=JSON.parse(localStorage.getItem('sparblick1_meta')||'{}');
@@ -78,6 +86,7 @@ document.documentElement.setAttribute('data-theme','auto');}})();</script>
 <script src="js/view-daily2.js"></script>
 <script src="js/view-weight.js"></script>
 <script src="js/view-pies.js"></script>
+<script src="js/install.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

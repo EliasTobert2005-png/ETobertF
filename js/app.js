@@ -337,6 +337,9 @@ function init() {
 
   SB.render();
 
+  /* Offlinebetrieb und Installation vorbereiten */
+  if (SB.initPWA) SB.initPWA();
+
   /* Erinnerung an die nächste Sicherung */
   var lb = SB.meta && SB.meta.lastBackup;
   var since = lb ? SB.daysBetween(lb, SB.today()) : null;

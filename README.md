@@ -22,6 +22,26 @@ python3 -m http.server 8080
 **Veröffentlichen:** Den gesamten Ordner auf einen beliebigen Webspace legen
 (GitHub Pages, Netlify, eigener Server). Es gibt keinen Bauschritt und keine Abhängigkeiten.
 
+### Als App auf dem Gerät
+
+Über `http://` oder `https://` wird Sparblick zur installierbaren App: eigenes Symbol,
+Vollbild ohne Adressleiste, und nach dem ersten Laden auch ohne Netz. **Planer → Als App nutzen**
+zeigt den Stand und den passenden Weg:
+
+| Gerät | Weg |
+|---|---|
+| iPhone, iPad | Safari, Teilen-Symbol, **„Zum Home-Bildschirm“** |
+| Android, Chrome, Edge | Knopf **Auf dem Gerät installieren** in der Karte, oder Menü → Installieren |
+| Mac, Safari | **Ablage → Zum Dock hinzufügen** |
+
+Als Datei (`file://`) geöffnet geht beides nicht; die Karte sagt das auch. Die Daten liegen
+weiterhin nur im Speicher dieses Geräts – wird die App gelöscht, sind sie weg. Die Sicherung
+von Hand bleibt also wichtig.
+
+**Neue Fassung ausspielen:** In `sw.js` die Zeile `var VERSION = 'sparblick-1';` hochzählen.
+Nur dann holt der Browser den Offlinedienst neu. Beim nächsten Besuch meldet die Karte
+„neue Fassung bereit“; **Jetzt wechseln** lädt sie sofort, sonst kommt sie beim nächsten Start.
+
 ### Erster Start
 
 Die App startet leer. Auf der Übersicht stehen zwei Knöpfe bereit:
@@ -165,6 +185,9 @@ mindestens 4,0:1 gegen den Kartenhintergrund.
 
 ```
 index.html          Rahmen: Kopf, Inhalt, feste Navigation, Dialog
+manifest.webmanifest  Name, Symbole, Vollbild – macht die Seite installierbar
+sw.js               Offlinedienst: legt die App beim ersten Besuch im Gerät ab
+icons/              Symbole als SVG und PNG (192, 512, maskierbar, Apple, Favicon)
 css/app.css         Farbvariablen, Hell- und Dunkelmodus, Sicherheitsbereich des iPhone
 js/core.js          Zustand, localStorage, Rückgängig, Export, Import mit Prüfung
 js/calc.js          Rechenkern: Budget, Zeitabschnitte, Prognose, Termine, Analysen
@@ -177,6 +200,7 @@ js/view-daily.js    Alltag, Werkzeuge 1–6
 js/view-daily2.js   Alltag, Werkzeuge 7–11
 js/view-weight.js   Gewicht
 js/view-pies.js     Pies: Portfolios mit Zielgewichtung (im Werkzeug „Depot & Pies“)
+js/install.js       Als App nutzen, Offlinedienst, neue Fassungen
 js/app.js           Navigation, Eingaben, Darstellung, Start
 beispiel.json       Fiktives Beispiel, direkt importierbar
 ```
@@ -187,7 +211,8 @@ beispiel.json       Fiktives Beispiel, direkt importierbar
    Auszugstopf, Gesamt; 3M / 1J / Alle), freier Betrag, Rücklagen-Fortschritt, drei Kontostände.
 2. **Budget** – Einnahmen, Telekom-Eigenanteil, monatliche Ausgaben, freier Betrag, Plan gegen Ist.
 3. **Sparziele** – Aufteilung der Depotrate, Rücklagenziele, zwei Vermögensziele, Zehnjahresprognose.
-4. **Planer** – Monatsplan, Zeitabschnitte, Auszugstermin, Monatsabschluss, Darstellung, Datensicherung.
+4. **Planer** – Monatsplan, Zeitabschnitte, Auszugstermin, Monatsabschluss, Als App nutzen,
+   Darstellung, Datensicherung.
 5. **Alltag** – 11 Werkzeuge über ein Auswahlmenü: Tagesbudget, Ausgaben & Buchungen, Spesenkalender,
    Verträge & Abbuchungen, Jahresrücklagen, **Depot & Pies**, Dienstwagen, Buchungsanalyse,
    Kontoverlauf, Gehalt & Überstunden, Zielumleitung.
@@ -253,6 +278,12 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
   Sicherung hin und zurück, Bedienung per Tastatur, 320 / 390 / 430 px ohne abgeschnittene Felder).
 * **10 Farbprüfungen der Pie-Palette** (acht unterscheidbare Farben, jede über 3:1 Kontrast
   in beiden Darstellungen).
+* **45 App-Prüfungen** (Manifest, alle sechs Symbole, iOS-Angaben; der Offlinedienst legt
+  23 Dateien ab; mit **gekappter Verbindung** laden Seite, Stylesheet, Skripte und Daten
+  weiterhin, Gewicht und Pies eingeschlossen; Installationseinladung des Browsers; erkannter
+  App-Start; als Datei geöffnet läuft die App weiter und sagt, warum es dort nicht geht).
+* **8 Aktualisierungsprüfungen** (neue Fassung wird erkannt und gemeldet, „Jetzt wechseln“
+  schaltet um, der alte Zwischenspeicher wird gelöscht, danach läuft es wieder ohne Netz).
 * **57 Farb- und Darstellungsprüfungen** (Hell und Dunkel bei System hell und System dunkel,
   Umschalter über alle drei Stufen, Dauerhaftigkeit, kein Aufblitzen beim Laden, keine
   Mint-Rückstände, 17 Kontrastmessungen je Modus, Kopfzeile bei 320 px).
@@ -264,4 +295,5 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 ## 8 · Datenschutz
 
 Es gibt keine Anmeldung, keine Konten, kein Tracking und keine ausgehenden Netzwerkanfragen.
+Der Offlinedienst lädt ausschließlich Dateien aus dem eigenen Ordner.
 Buchungen, Gehalt, Kontostände, Gewichtsdaten, Portfolios und Sicherungen verlassen das Gerät nicht.

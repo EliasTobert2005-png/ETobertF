@@ -103,6 +103,8 @@ SB.views.planner = function () {
         '<div class="item-a">' + SB.btn('Laden', 'cl-load', { v: m, cls: 'btn-s' }) + SB.btn('Löschen', 'cl-del', { v: m, cls: 'btn-s btn-d' }) + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">Noch keine Monatsabschlüsse. Jeder Abschluss ergänzt den Vermögensverlauf.</div>'));
 
+  h += SB.installCard();
+
   /* ---- Darstellung ---- */
   var th = SB.theme(), nowT = SB.themeNow();
   h += SB.card('<h2>Darstellung</h2>' +
