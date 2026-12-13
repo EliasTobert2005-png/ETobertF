@@ -158,4 +158,104 @@ SB.calendar = function (ym, stateOf, act, markOf) {
   }
   return h + '</div>';
 };
+
+/* ---------- Gewichtsverlauf: Wochenschnitt als Linie, Tageswerte als Punkte ---------- */
+SB.weightChart = function (rows, unit) {
+  var W = 640, H = 200, pL = 46, pR = 10, pT = 14, pB = 22;
+  var filled = rows.filter(function (r) { return r.avg !== null; });
+  if (!filled.length) return '<svg class="chart chart-w" viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+
+  var vals = [];
+  rows.forEach(function (r) {
+    if (r.avg !== null) vals.push(r.avg);
+    r.days.forEach(function (d) { if (d !== null && d !== undefined) vals.push(d); });
+  });
+  var vMin = Math.min.apply(null, vals), vMax = Math.max.apply(null, vals);
+  if (vMax - vMin < 0.5) { vMax += 0.5; vMin -= 0.5; }
+  var pad = (vMax - vMin) * 0.12; vMax += pad; vMin -= pad;
+
+  var n = rows.length;
+  function X(i) { return n > 1 ? pL + i / (n - 1) * (W - pL - pR) : (pL + W - pR) / 2; }
+  function Y(v) { return pT + (1 - (v - vMin) / (vMax - vMin)) * (H - pT - pB); }
+  var step = n > 1 ? (W - pL - pR) / (n - 1) : 0;
+
+  /* Gitter mit Beschriftung links */
+  var grid = '', i, k;
+  for (k = 0; k <= 4; k++) {
+    var v = vMin + (vMax - vMin) * (1 - k / 4), y = Y(v);
+    grid += '<line class="chart-grid" x1="' + pL + '" y1="' + y.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + y.toFixed(1) + '"/>' +
+      '<text class="chart-lab" x="' + (pL - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end">' + E(SB.num(v, 1)) + '</text>';
+  }
+
+  /* Tageswerte: leicht um die Wochenmitte gestreut */
+  var dots = '';
+  rows.forEach(function (r, ri) {
+    r.days.forEach(function (d, dj) {
+      if (d === null || d === undefined) return;
+      var off = step > 0 ? (dj - 3) / 7 * step * 0.72 : 0;
+      dots += '<circle class="chart-day" cx="' + (X(ri) + off).toFixed(1) + '" cy="' + Y(d).toFixed(1) + '" r="2.6"></circle>';
+    });
+  });
+
+  /* Wochenschnitt */
+  var seg = [], cur = [];
+  rows.forEach(function (r, ri) {
+    if (r.avg === null) { if (cur.length) { seg.push(cur); cur = []; } return; }
+    cur.push(X(ri).toFixed(1) + ' ' + Y(r.avg).toFixed(1));
+  });
+  if (cur.length) seg.push(cur);
+  var line = seg.filter(function (g) { return g.length > 1; })
+    .map(function (g) { return '<path class="chart-line" d="M' + g.join(' L') + '"/>'; }).join('');
+
+  var pts = '', lastIdx = -1;
+  rows.forEach(function (r, ri) { if (r.avg !== null) lastIdx = ri; });
+  rows.forEach(function (r, ri) {
+    if (r.avg === null) return;
+    var last = ri === lastIdx;
+    pts += '<g class="pt" data-act="wpt" data-v="' + ri + '">' +
+      '<circle cx="' + X(ri).toFixed(1) + '" cy="' + Y(r.avg).toFixed(1) + '" r="11" fill="transparent"></circle>' +
+      '<circle class="chart-dot' + (last ? ' last' : '') + '" cx="' + X(ri).toFixed(1) + '" cy="' + Y(r.avg).toFixed(1) + '" r="' + (last ? 5 : 3.6) + '"></circle></g>';
+  });
+
+  /* Wochenbeschriftung, bei vielen Wochen ausgedünnt */
+  var every = Math.ceil(n / 10), labs = '';
+  rows.forEach(function (r, ri) {
+    if (ri % every !== 0 && ri !== n - 1) return;
+    labs += '<text class="chart-lab' + (ri === n - 1 ? ' on' : '') + '" x="' + X(ri).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle">W' + r.week + '</text>';
+  });
+
+  return '<svg class="chart chart-w" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gewichtsverlauf in ' + E(unit || 'kg') + '">' +
+    grid + dots + line + pts + labs + '</svg>';
+};
+
+/* ---------- Ringdiagramm ---------- */
+/* segs: [{label, value, cls}] – cls ist eine Farbklasse aus dem Stylesheet */
+SB.donut = function (segs, center, sub) {
+  var R = 42, CX = 50, CY = 50, SW = 13;
+  var total = segs.reduce(function (a, s) { return a + Math.max(0, SB.n(s.value)); }, 0);
+  var U = 2 * Math.PI * R, off = 0, ring = '';
+  if (total <= 0) {
+    ring = '<circle class="donut-empty" cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke-width="' + SW + '"/>';
+  } else {
+    segs.forEach(function (s) {
+      var v = Math.max(0, SB.n(s.value));
+      if (v <= 0) return;
+      var len = v / total * U;
+      /* Die Lücke zwischen den Segmenten darf das Segment nie auffressen:
+         eine negative Strichlänge macht das Attribut ungültig und der Browser
+         zeichnet dann einen vollen Ring in dieser Farbe. */
+      var dash = Math.max(0.6, len - Math.min(1.2, len * 0.4));
+      ring += '<circle class="donut-seg ' + (s.cls || 'pie-c0') + '" cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke-width="' + SW +
+        '" stroke-dasharray="' + dash.toFixed(2) + ' ' + (U - dash).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"><title>' +
+        E(s.label + ': ' + SB.pct(v / total * 100)) + '</title></circle>';
+      off += len;
+    });
+  }
+  return '<div class="donut-wrap"><svg class="donut" viewBox="0 0 100 100" role="img" aria-label="Aufteilung">' +
+    '<g transform="rotate(-90 50 50)">' + ring + '</g></svg>' +
+    '<div class="donut-mid"><b>' + E(center || '') + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div></div>';
+};
+
+/* Farbklasse nach Position in der Liste */
+SB.pieCls = function (i) { return 'pie-c' + (i % 8); };
 })(window);

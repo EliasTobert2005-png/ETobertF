@@ -9,7 +9,8 @@ SB.ui = {
   costEdit: null, costName: '', costVal: '',
   phEdit: null, phForm: null, closeForm: null, whatIf: {},
   bookForm: null, ctEdit: null, ctForm: null, ctDates: null,
-  fdEdit: null, fdForm: null, spForm: null, evForm: null, payForm: null
+  fdEdit: null, fdForm: null, spForm: null, evForm: null, payForm: null,
+  wWeek: -1, pie: null, pieTab: 'hold', pieMode: 'fix', pieForm: null, hdForm: null, hdEdit: null, pieAmt: ''
 };
 
 /* ---------- Freie Eingabefelder → Oberflächenzustand ---------- */
@@ -26,7 +27,10 @@ var KMAP = {
   fdName: ['fdForm', 'name'], fdTarget: ['fdForm', 'target'], fdBalance: ['fdForm', 'balance'], fdDate: ['fdForm', 'date'],
   spBook: ['spForm', 'book', 1], spDaily: ['spForm', 'daily'],
   evDate: ['evForm', 'date'], evName: ['evForm', 'name'], evVal: ['evForm', 'value'],
-  pyBase: ['payForm', 'base'], pyPer: ['payForm', 'per'], pyOver: ['payForm', 'over']
+  pyBase: ['payForm', 'base'], pyPer: ['payForm', 'per'], pyOver: ['payForm', 'over'],
+  pieNew: ['pieForm', 'name'],
+  hdName: ['hdForm', 'name'], hdTarget: ['hdForm', 'target'], hdValue: ['hdForm', 'value'], hdCost: ['hdForm', 'cost'],
+  pieAmt: ['pieAmt']
 };
 
 /* ---------- Zeichnen ---------- */
@@ -47,9 +51,20 @@ function flushRender() {
 SB.draw = function () {
   if (!main) main = document.getElementById('main');
   var act = document.activeElement;
+  var inMain = !!(act && main && main.contains(act));
   var fKey = act && act.dataset ? (act.dataset.f || act.dataset.k) : null;
+  /* Knöpfe und knopfartige Zeilen behalten den Tastaturfokus */
+  var aKey = (inMain && !fKey && act.dataset && act.dataset.act)
+    ? '[data-act="' + act.dataset.act.replace(/"/g, '') + '"]' +
+      (act.dataset.v !== undefined ? '[data-v="' + act.dataset.v.replace(/"/g, '') + '"]' : '')
+    : null;
   var selEnd = act && act.setSelectionRange && act.type === 'text' ? act.selectionEnd : null;
   var scroll = w.scrollY;
+  /* Aufgeklappte Bereiche bleiben beim Neuzeichnen offen */
+  var open = {};
+  Array.prototype.forEach.call(main ? main.querySelectorAll('details[open] > summary') : [], function (sm) {
+    open[sm.textContent] = 1;
+  });
 
   var fn = SB.views[SB.ui.view] || SB.views.overview;
   var html = '';
@@ -63,6 +78,10 @@ SB.draw = function () {
   Array.prototype.forEach.call(document.querySelectorAll('.nav-b'), function (b) {
     if (b.dataset.view === SB.ui.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  Array.prototype.forEach.call(main.querySelectorAll('details > summary'), function (sm) {
+    if (open[sm.textContent]) sm.parentNode.open = true;
+  });
+
   var ub = document.getElementById('undoBtn');
   if (ub) { ub.disabled = !SB.undoStack.length; ub.title = SB.undoStack.length ? 'Rückgängig: ' + SB.undoStack[SB.undoStack.length - 1].label + ' (' + SB.undoStack.length + '/' + SB.UNDO_MAX + ')' : 'Nichts zum Rückgängigmachen'; }
 
@@ -72,6 +91,9 @@ SB.draw = function () {
       el.focus();
       if (selEnd !== null && el.setSelectionRange) { try { el.setSelectionRange(selEnd, selEnd); } catch (e) {} }
     }
+  } else if (aKey) {
+    var ael = main.querySelector(aKey);
+    if (ael && typeof ael.focus === 'function') ael.focus();
   }
   w.scrollTo(0, scroll);
 };
@@ -152,6 +174,17 @@ function onChange(ev) {
   }
   /* Werkzeugauswahl */
   if (key === 'tool') { SB.ui.tool = el.value; SB.ui.ctDates = null; SB.render(); return; }
+  /* Gewicht: Tageswerte, Schnitt von Hand, Wochennotiz */
+  if (/^wd[0-6]$/.test(key)) { SB.weightDay(+key.slice(2), el.value, el); return; }
+  if (key === 'wavg') { SB.weightAvg(el.value, el); return; }
+  if (key === 'wnote') {
+    var wi = SB.n(SB.ui.wWeek, SB.state.weight.weeks.length - 1);
+    var wk = SB.state.weight.weeks[wi];
+    if (wk && wk.note !== el.value) { wk.note = String(el.value).slice(0, 300); SB.commit('Notiz zur Woche', true); SB.toast('Gespeichert', 'ok'); }
+    return;
+  }
+  /* Betrag für die Verteilung auf die Pies */
+  if (key === 'pieAmt') { SB.ui.pieAmt = el.value; SB.render(); return; }
   /* Kategorie einer Buchung ändern */
   if (key.indexOf('cat_') === 0) {
     var i = +key.slice(4), b = SB.state.extra.books[i];
@@ -276,6 +309,15 @@ function init() {
   main.addEventListener('input', onInput);
   main.addEventListener('change', onChange);
   main.addEventListener('click', onClick);
+  /* Zeilen, die wie ein Knopf wirken, auch mit Tastatur bedienbar */
+  main.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var el = e.target;
+    if (!el || !el.dataset || !el.dataset.act) return;
+    if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName)) return;
+    e.preventDefault();
+    el.click();
+  });
 
   document.addEventListener('pointerdown', function () { pointerDown = true; }, true);
   ['pointerup', 'pointercancel'].forEach(function (t) {

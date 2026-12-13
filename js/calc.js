@@ -527,4 +527,155 @@ C.whatIf = function (s, costNow, alone, shared) {
   function v(cost) { return SB.r2(n.free + SB.n(costNow) - SB.n(cost)); }
   return { base: n.free, included: SB.n(costNow), alone: v(alone), shared: v(shared), diff: SB.r2(v(shared) - v(alone)) };
 };
+
+/* ---------- Gewicht: Wochen ---------- */
+/* Eine Woche hat bis zu sieben Tageswerte. Fehlt ein Tag, rechnet der Schnitt
+   nur mit den vorhandenen. Steht kein Tag drin, gilt der Schnitt von Hand. */
+C.weekAvg = function (wk) {
+  if (!wk) return { avg: null, count: 0, manual: false };
+  var sum = 0, n = 0, i;
+  for (i = 0; i < 7; i++) if (wk.days[i] !== null && wk.days[i] !== undefined) { sum += wk.days[i]; n++; }
+  if (n > 0) return { avg: SB.r2(sum / n), count: n, manual: false };
+  if (wk.avg !== null && wk.avg !== undefined) return { avg: SB.r2(wk.avg), count: 0, manual: true };
+  return { avg: null, count: 0, manual: false };
+};
+
+C.weightRows = function (s) {
+  s = s || SB.state;
+  var out = [], prev = null, first = null;
+  (s.weight.weeks || []).forEach(function (wk, i) {
+    var a = C.weekAvg(wk);
+    if (first === null && a.avg !== null) first = a.avg;
+    out.push({
+      i: i, week: i + 1, avg: a.avg, count: a.count, manual: a.manual,
+      note: wk.note || '',
+      delta: (a.avg !== null && prev !== null) ? SB.r2(a.avg - prev) : null,
+      total: (a.avg !== null && first !== null) ? SB.r2(a.avg - first) : null,
+      days: wk.days.slice()
+    });
+    if (a.avg !== null) prev = a.avg;
+  });
+  return out;
+};
+
+C.weightStats = function (s) {
+  s = s || SB.state;
+  var rows = C.weightRows(s);
+  var filled = rows.filter(function (r) { return r.avg !== null; });
+  var last = rows.length ? rows[rows.length - 1] : null;
+  var lastFilled = filled.length ? filled[filled.length - 1] : null;
+  var goal = SB.n(s.weight.goal);
+  var vals = filled.map(function (r) { return r.avg; });
+  return {
+    rows: rows, weeks: rows.length, filledCount: filled.length,
+    current: last, last: lastFilled,
+    prev: filled.length > 1 ? filled[filled.length - 2] : null,
+    firstAvg: filled.length ? filled[0].avg : null,
+    min: vals.length ? Math.min.apply(null, vals) : null,
+    max: vals.length ? Math.max.apply(null, vals) : null,
+    goal: goal,
+    toGoal: (goal > 0 && lastFilled) ? SB.r2(lastFilled.avg - goal) : null,
+    unit: s.weight.unit || 'kg'
+  };
+};
+
+/* ---------- Pies: Portfolios mit Zielgewichtung ---------- */
+C.pieValue = function (p) {                       // nur Positionen, ohne Barmittel
+  return SB.r2((p.holdings || []).reduce(function (a, h) { return a + SB.n(h.value); }, 0));
+};
+C.pieTotal = function (p) { return SB.r2(C.pieValue(p) + SB.n(p.cash)); };
+C.pieCost = function (p) {
+  return SB.r2((p.holdings || []).reduce(function (a, h) { return a + SB.n(h.cost); }, 0));
+};
+C.pieGain = function (p) {
+  var cost = C.pieCost(p), val = C.pieValue(p);
+  return { abs: SB.r2(val - cost), cost: cost, value: val, pct: cost > 0 ? SB.r2((val - cost) / cost * 100) : 0 };
+};
+C.targetSum = function (p) {
+  return SB.r2((p.holdings || []).reduce(function (a, h) { return a + SB.n(h.target); }, 0));
+};
+
+/* Positionen mit Ist-Anteil, Abweichung und Ausgleich.
+   Der Ist-Anteil rechnet gegen den Gesamtwert der Pie, Barmittel eingeschlossen –
+   so wie Trading 212 es zeigt. Der Ausgleich verteilt nur die Positionen. */
+C.pieRows = function (p) {
+  var total = C.pieTotal(p), val = C.pieValue(p), tsum = C.targetSum(p);
+  return (p.holdings || []).map(function (h, i) {
+    var target = SB.n(h.target);
+    var norm = tsum > 0 ? target / tsum : 0;          // auf 100 % normiert
+    var should = SB.r2(val * norm);                   // Soll aus dem Positionswert
+    var gain = SB.r2(SB.n(h.value) - SB.n(h.cost));
+    return {
+      i: i, id: h.id, name: h.name || 'Position',
+      target: target, norm: SB.r2(norm * 100),
+      value: SB.n(h.value), cost: SB.n(h.cost),
+      is: total > 0 ? SB.r2(SB.n(h.value) / total * 100) : 0,
+      isOfVal: val > 0 ? SB.r2(SB.n(h.value) / val * 100) : 0,
+      should: should, diff: SB.r2(should - SB.n(h.value)),
+      gain: gain, gainPct: SB.n(h.cost) > 0 ? SB.r2(gain / SB.n(h.cost) * 100) : 0
+    };
+  });
+};
+
+/* Betrag auf die Positionen einer Pie verteilen.
+   mode 'fix'  = zuerst die Untergewichte auffüllen, der Rest nach Zielgewichtung
+   mode 'flat' = komplett nach Zielgewichtung */
+C.pieSpread = function (p, amount, mode) {
+  amount = SB.r2(Math.max(0, SB.n(amount)));
+  var rows = C.pieRows(p), tsum = C.targetSum(p);
+  var out = rows.map(function (r) { return { i: r.i, id: r.id, name: r.name, target: r.target, norm: r.norm, value: r.value, buy: 0 }; });
+  if (!rows.length || tsum <= 0 || amount <= 0) return { rows: out, amount: amount, rest: amount, mode: mode || 'fix' };
+
+  function byTarget(rest) {
+    out.forEach(function (o) { o.buy = SB.r2(o.buy + rest * (o.target / tsum)); });
+  }
+
+  if (mode === 'flat') { byTarget(amount); }
+  else {
+    var val = C.pieValue(p), after = val + amount;
+    var need = rows.map(function (r) { return Math.max(0, SB.r2(after * (r.target / tsum) - r.value)); });
+    var nsum = need.reduce(function (a, b) { return a + b; }, 0);
+    if (nsum <= 0) { byTarget(amount); }
+    else if (nsum >= amount) { out.forEach(function (o, k) { o.buy = SB.r2(amount * (need[k] / nsum)); }); }
+    else { out.forEach(function (o, k) { o.buy = need[k]; }); byTarget(amount - nsum); }
+  }
+
+  /* Rundungsrest auf die größte Position legen, damit die Summe genau stimmt */
+  var sum = out.reduce(function (a, o) { return a + o.buy; }, 0);
+  var rest = SB.r2(amount - sum);
+  if (Math.abs(rest) >= 0.01) {
+    var big = 0;
+    out.forEach(function (o, k) { if (o.buy > out[big].buy) big = k; });
+    out[big].buy = SB.r2(out[big].buy + rest);
+  }
+  return { rows: out, amount: amount, rest: 0, mode: mode || 'fix' };
+};
+
+/* Sparrate über alle Pies verteilen: erst nach deren Anteil, dann in jeder Pie.
+   Summieren die Anteile nicht auf 100 %, wird anteilig normiert. */
+C.pieSplit = function (amount, mode, s) {
+  s = s || SB.state;
+  amount = SB.r2(Math.max(0, SB.n(amount)));
+  var pies = s.pies || [];
+  var ssum = SB.r2(pies.reduce(function (a, p) { return a + SB.n(p.share); }, 0));
+  var out = pies.map(function (p) {
+    var part = ssum > 0 ? SB.r2(amount * (SB.n(p.share) / ssum)) : 0;
+    return { id: p.id, name: p.name, share: SB.n(p.share), amount: part, spread: C.pieSpread(p, part, mode).rows };
+  });
+  var sum = out.reduce(function (a, o) { return a + o.amount; }, 0);
+  return { pies: out, amount: amount, shareSum: ssum, rest: SB.r2(amount - sum) };
+};
+
+/* Alle Pies zusammen */
+C.pieSum = function (s) {
+  s = s || SB.state;
+  var pies = s.pies || [];
+  var total = 0, cost = 0, cash = 0, val = 0;
+  pies.forEach(function (p) { total += C.pieTotal(p); cost += C.pieCost(p); cash += SB.n(p.cash); val += C.pieValue(p); });
+  var gain = SB.r2(val - cost);
+  return {
+    count: pies.length, total: SB.r2(total), value: SB.r2(val), cash: SB.r2(cash),
+    cost: SB.r2(cost), gain: gain, gainPct: cost > 0 ? SB.r2(gain / cost * 100) : 0
+  };
+};
 })(window);

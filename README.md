@@ -3,6 +3,7 @@
 Deutschsprachige Finanz-App als statische Web-App: HTML, CSS, JavaScript und SVG.
 Keine Anmeldung, keine Bankanbindung, keine Kursabfrage, keine Übertragung von Daten
 nach außen. Alles bleibt im Browser des Geräts. Mit Hell- und Dunkelmodus.
+Dazu ein Gewichtstracker auf Wochenbasis und Pies: eigene Portfolios mit Zielgewichtung.
 
 ---
 
@@ -91,8 +92,19 @@ Gelesen und geschrieben werden alle Felder verlustfrei, auch die aus älteren Si
 `phases[]` (month, name, delta, depot, reserve, move – leere Raten als `null`),
 `closings[Monat]` (depot, reserve, move, spent, daily, budget), `autoShare` (`null` oder Prozentsatz),
 `extra` (books, contracts, funds, days, paid, cash, pay, saveDue, capital, stockVal, otherVal, car)
-sowie `studio` (pays, flat, events, growth, ot, redirect). Fehlende optionale Bereiche werden mit
-leeren Standardwerten ergänzt. Beträge sind Euro, Monate `JJJJ-MM`, Tage `JJJJ-MM-TT`.
+sowie `studio` (pays, flat, events, growth, ot, redirect). Dazu kommen die beiden neuen Bereiche:
+
+```json
+"weight": { "unit": "kg", "goal": 0,
+            "weeks": [ { "days": [null,null,null,null,null,null,null], "avg": 157.2, "note": "" } ] },
+"pies":   [ { "id": "…", "name": "Road to 1M", "cash": 0, "share": 60,
+              "holdings": [ { "id": "…", "name": "SPDR MSCI World",
+                              "target": 75, "value": 3447.99, "cost": 3400 } ] } ]
+```
+
+Fehlende optionale Bereiche werden mit leeren Standardwerten ergänzt. Beträge sind Euro,
+Monate `JJJJ-MM`, Tage `JJJJ-MM-TT`. Ältere Sicherungen ohne `weight` und `pies` lassen sich
+unverändert übernehmen; die beiden Bereiche starten dann leer.
 
 ---
 
@@ -132,12 +144,16 @@ Diagramm färbt sich über CSS-Klassen und wechselt daher ohne Neuzeichnen mit.
 | Positiv | `#1D7A46` | `#6FD98F` |
 | Warnung | `#8F5E00` | `#F2C98A` |
 | Negativ | `#B22440` | `#FF9DAE` |
+| Pie-Palette (acht Positionsfarben) | `#2F77E8` … `#7A6894` | `#4F8EF7` … `#B9A6D6` |
+| Barmittel im Ringdiagramm | `#6B7794` | `#8E9AB8` |
 
 Das Eisblau greift die Vorlagen auf: tiefes Marineblau mit silbrig-hellen Akzenten.
 Mint- und Türkistöne kommen nicht mehr vor – auch das frühere Erfolgsgrün wurde
 durch ein klares Grün ersetzt. Jede Farbpaarung ist auf WCAG-Kontrast geprüft
 (Fließtext und Bedienelemente mindestens 4,5:1, große Zahlen und die Diagrammlinie
-mindestens 3:1); der niedrigste gemessene Wert liegt bei 5,35:1.
+mindestens 3:1); der niedrigste gemessene Wert liegt bei 5,35:1. Die acht Farben der
+Pie-Positionen sind in beiden Darstellungen voneinander unterscheidbar und erreichen
+mindestens 4,0:1 gegen den Kartenhintergrund.
 
 ---
 
@@ -155,11 +171,13 @@ js/view-goals.js    Sparziele
 js/view-planner.js  Planer
 js/view-daily.js    Alltag, Werkzeuge 1–6
 js/view-daily2.js   Alltag, Werkzeuge 7–13
+js/view-weight.js   Gewicht
+js/view-pies.js     Pies: Portfolios mit Zielgewichtung (im Werkzeug „Depot & Pies“)
 js/app.js           Navigation, Eingaben, Darstellung, Start
 beispiel.json       Fiktives Beispiel, direkt importierbar
 ```
 
-### Die fünf Ansichten
+### Die sechs Ansichten
 
 1. **Übersicht** – Vermögensverlauf als zeitgetreues Liniendiagramm (Depot, Notgroschen,
    Auszugstopf, Gesamt; 3M / 1J / Alle), freier Betrag, Rücklagen-Fortschritt, drei Kontostände.
@@ -167,9 +185,12 @@ beispiel.json       Fiktives Beispiel, direkt importierbar
 3. **Sparziele** – Aufteilung der Depotrate, Rücklagenziele, zwei Vermögensziele, Zehnjahresprognose.
 4. **Planer** – Monatsplan, Zeitabschnitte, Auszugstermin, Monatsabschluss, „Was wäre, wenn?“, Datensicherung.
 5. **Alltag** – 13 Werkzeuge über ein Auswahlmenü: Tagesbudget, Ausgaben & Buchungen, Spesenkalender,
-   Verträge & Abbuchungen, Jahresrücklagen, Depot & Aufteilung, Dienstwagen, Buchungsanalyse,
+   Verträge & Abbuchungen, Jahresrücklagen, **Depot & Pies**, Dienstwagen, Buchungsanalyse,
    Kontoverlauf, Wohnungscheck, Gehalt & Überstunden, Zielumleitung, Kaufkraft & Gehaltsplus.
    Die Monatswahl gilt für alle monatsbezogenen Werkzeuge.
+6. **Gewicht** – Wochentracker: bis zu sieben Tageswerte je Woche, Schnitt aus den vorhandenen Tagen,
+   Vergleich zur Vorwoche und zu Woche 1, Zielgewicht, Notiz je Woche, Verlaufsdiagramm mit
+   Wochenschnitt als Linie und Tageswerten als Punkten, Liste aller Wochen.
 
 ---
 
@@ -184,6 +205,13 @@ Frei             = Einnahmen − Kosten − Depotrate − Notgroschenrate − Au
 Depot neu        = Depot alt × (1 + Jahresrendite/100)^(1/12) + Einzahlung am Monatsende
 Gesamtvermögen   = Depot + Notgroschen + Auszugstopf   (Prognose: nur Depot + Notgroschen)
 Tagesbudget      = (Girostand − offene Abbuchungen − offene Sparraten) / Tage bis Gehalt
+
+Wochenschnitt    = Summe der eingetragenen Tage / Anzahl der eingetragenen Tage
+                   (kein Tag eingetragen → der von Hand eingetragene Schnitt gilt)
+Pie-Gesamtwert   = Summe der Positionswerte + Barmittel
+Ist-Anteil       = Positionswert / Pie-Gesamtwert
+Soll einer Pos.  = Summe der Positionswerte × (Zielgewicht / Summe aller Zielgewichte)
+Ausgleich        = Soll − Ist   (Barmittel bleiben unangetastet)
 ```
 
 **Zeitabschnitte:** Kostenänderungen kumulieren ab dem Startmonat. Neue Raten ersetzen alte,
@@ -194,7 +222,15 @@ ungenutzten Rate in das noch offene Auszugsziel, der Rest ins Depot – die regu
 wird zuerst berücksichtigt. Beispiel: Rate 200 €, nur 100 € bis zum Ziel nötig, 50 % Umleitung →
 **550 € Depot, 100 € Notgroschen, 150 € Auszugstopf**.
 
+**Sparrate verteilen:** Der Betrag geht zuerst nach dem Anteil der Pie, dann innerhalb der Pie
+auf die Positionen. *Zum Ausgleich* füllt erst die Positionen auf, die unter ihrem Zielgewicht
+liegen (`Bedarf = (Wert nachher) × Zielgewicht − Wert jetzt`); reicht der Betrag nicht, wird er
+anteilig nach Bedarf verteilt, bleibt etwas übrig, geht es nach Zielgewicht weiter. *Nach
+Zielgewicht* verteilt stur nach den Zielgewichten. Summieren die Zielgewichte oder die Anteile
+der Pies nicht auf 100 %, rechnet Sparblick sie anteilig um und sagt es dazu.
+
 Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
+**Kurse fragt Sparblick nicht ab** – alle Werte einer Pie trägst du selbst ein.
 
 ---
 
@@ -202,9 +238,17 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 
 * **73 Rechenprüfungen** (Rechenkern, Grenzwerte, Zahlen- und Datumsformate, JSON-Rundlauf,
   fehlerhafte Sicherungen).
-* **151 Oberflächenprüfungen** im Browser (alle fünf Ansichten, alle 13 Werkzeuge, Anlegen,
+* **95 Rechenprüfungen für Gewicht und Pies** (Schnitt aus Teilwochen, Lücken im Verlauf,
+  Ist-Anteile, Ausgleich, beide Verteilarten, normierte Zielgewichte, Randfälle mit null,
+  JSON-Rundlauf, elf Arten kaputter Sicherungen).
+* **151 Oberflächenprüfungen** im Browser (alle Ansichten, alle 13 Werkzeuge, Anlegen,
   Ändern, Löschen mit Rückfrage, doppelter CSV-Import, Monatswechsel, Neuladen, Rückgängig,
   JSON-Rundlauf, abgelehnte Sicherungen, 320 px und Desktop).
+* **127 Oberflächenprüfungen für Gewicht und Pies** (Eingabe, Grenzen, Rückgängig, Löschen mit
+  Rückfrage, Ringdiagramm samt Randfällen, Ausgleichstabelle, Verteilung der Sparrate,
+  Sicherung hin und zurück, Bedienung per Tastatur, 320 / 390 / 430 px ohne abgeschnittene Felder).
+* **10 Farbprüfungen der Pie-Palette** (acht unterscheidbare Farben, jede über 3:1 Kontrast
+  in beiden Darstellungen).
 * **57 Farb- und Darstellungsprüfungen** (Hell und Dunkel bei System hell und System dunkel,
   Umschalter über alle drei Stufen, Dauerhaftigkeit, kein Aufblitzen beim Laden, keine
   Mint-Rückstände, 17 Kontrastmessungen je Modus, Kopfzeile bei 320 px).
@@ -216,4 +260,4 @@ Die Zehnjahresprognose ist eine **Modellrechnung vor Steuern und Gebühren**.
 ## 8 · Datenschutz
 
 Es gibt keine Anmeldung, keine Konten, kein Tracking und keine ausgehenden Netzwerkanfragen.
-Buchungen, Gehalt, Kontostände und Sicherungen verlassen das Gerät nicht.
+Buchungen, Gehalt, Kontostände, Gewichtsdaten, Portfolios und Sicherungen verlassen das Gerät nicht.

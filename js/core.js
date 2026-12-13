@@ -101,6 +101,8 @@ SB.defaults = function () {
       cash: 0, pay: 1, saveDue: 1, capital: 0, stockVal: 0, otherVal: 0,
       car: { start: '', end: '', limit: 0, base: 0, read: '', now: 0 }
     },
+    weight: { unit: 'kg', goal: 0, weeks: [] },
+    pies: [],
     studio: {
       pays: {},
       flat: { month: '', cold: 0, utilities: 0, power: 0, park: 0, deposit: 0, setup: 0, replace: 0 },
@@ -151,7 +153,11 @@ SB.get = function (path, root) {
 };
 SB.set = function (path, val, root) {
   var o = root || SB.state, p = String(path).split('.');
-  for (var i = 0; i < p.length - 1; i++) { if (!isObj(o[p[i]])) o[p[i]] = {}; o = o[p[i]]; }
+  for (var i = 0; i < p.length - 1; i++) {
+    /* Listen bleiben Listen: nur fehlende Zwischenstufen werden angelegt */
+    if (o[p[i]] === null || typeof o[p[i]] !== 'object') o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {};
+    o = o[p[i]];
+  }
   o[p[p.length - 1]] = val;
 };
 
@@ -163,8 +169,16 @@ SB.LIMITS = {
   'studio.redirect': [0, 100], 'studio.ot.bonus': [0, 300], 'studio.ot.day': [1, 24],
   'extra.pay': [1, 31], 'extra.saveDue': [1, 31]
 };
+/* Grenzen für Pfade mit Listenindex */
+SB.LIMIT_RX = [
+  [/^pies\.\d+\.share$/, [0, 100]],
+  [/^pies\.\d+\.holdings\.\d+\.target$/, [0, 100]],
+  [/^weight\.goal$/, [0, 1000]]
+];
 SB.clamp = function (path, v) {
-  var L = SB.LIMITS[path]; if (!L) return v;
+  var L = SB.LIMITS[path];
+  if (!L) for (var i = 0; i < SB.LIMIT_RX.length; i++) if (SB.LIMIT_RX[i][0].test(path)) { L = SB.LIMIT_RX[i][1]; break; }
+  if (!L) return v;
   return Math.min(L[1], Math.max(L[0], v));
 };
 
@@ -228,6 +242,43 @@ SB.normalize = function (raw) {
     start: SB.isISO(e.car.start) ? e.car.start : '', end: SB.isISO(e.car.end) ? e.car.end : '',
     limit: SB.n(e.car.limit), base: SB.n(e.car.base), read: SB.isISO(e.car.read) ? e.car.read : '', now: SB.n(e.car.now)
   };
+
+  /* Gewicht: Wochen mit bis zu sieben Tageswerten oder einem Schnitt von Hand */
+  if (!isObj(s.weight)) s.weight = SB.defaults().weight;
+  s.weight.unit = (s.weight.unit === 'lb' || s.weight.unit === 'kg') ? s.weight.unit : 'kg';
+  s.weight.goal = SB.n(s.weight.goal);
+  s.weight.weeks = (Array.isArray(s.weight.weeks) ? s.weight.weeks : []).map(function (wk) {
+    wk = isObj(wk) ? wk : {};
+    var days = Array.isArray(wk.days) ? wk.days : [];
+    var out = [];
+    for (var i = 0; i < 7; i++) {
+      var v = days[i];
+      out.push((v === null || v === undefined || v === '' || !Number.isFinite(SB.n(v, NaN))) ? null : SB.r2(SB.n(v)));
+    }
+    var a = (wk.avg === null || wk.avg === undefined || wk.avg === '') ? null : SB.n(wk.avg, NaN);
+    return { days: out, avg: Number.isFinite(a) ? SB.r2(a) : null, note: String(wk.note || '') };
+  });
+
+  /* Pies: Portfolios mit Zielgewichtung */
+  s.pies = (Array.isArray(s.pies) ? s.pies : []).map(function (p) {
+    p = isObj(p) ? p : {};
+    return {
+      id: String(p.id || SB.uid()),
+      name: String(p.name || 'Pie'),
+      cash: SB.n(p.cash),
+      share: Math.min(100, Math.max(0, SB.n(p.share))),
+      holdings: (Array.isArray(p.holdings) ? p.holdings : []).map(function (h) {
+        h = isObj(h) ? h : {};
+        return {
+          id: String(h.id || SB.uid()),
+          name: String(h.name || ''),
+          target: Math.min(100, Math.max(0, SB.n(h.target))),
+          value: SB.n(h.value),
+          cost: SB.n(h.cost)
+        };
+      })
+    };
+  });
 
   var st = s.studio;
   if (!isObj(st.pays)) st.pays = {};
@@ -418,6 +469,54 @@ SB.validate = function (obj) {
       }
     }
   }
+  if (s.weight !== undefined) {
+    var wg = s.weight;
+    if (!wg || typeof wg !== 'object' || Array.isArray(wg)) errs.push('„weight“ muss ein Objekt sein.');
+    else {
+      if (wg.unit !== undefined && ['kg', 'lb'].indexOf(wg.unit) < 0) errs.push('„weight.unit“ muss „kg“ oder „lb“ sein.');
+      if (wg.goal !== undefined && wg.goal !== null && typeof wg.goal !== 'number') errs.push('„weight.goal“ muss eine Zahl sein.');
+      if (wg.weeks !== undefined) {
+        if (!Array.isArray(wg.weeks)) errs.push('„weight.weeks“ muss eine Liste sein.');
+        else wg.weeks.forEach(function (wk, i) {
+          if (!wk || typeof wk !== 'object') { errs.push('„weight.weeks“ Woche ' + (i + 1) + ' ist ungültig.'); return; }
+          if (wk.days !== undefined) {
+            if (!Array.isArray(wk.days)) errs.push('„weight.weeks“ Woche ' + (i + 1) + ': „days“ muss eine Liste sein.');
+            else {
+              if (wk.days.length > 7) errs.push('„weight.weeks“ Woche ' + (i + 1) + ': höchstens 7 Tageswerte.');
+              wk.days.forEach(function (d, j) {
+                if (d !== null && d !== undefined && (typeof d !== 'number' || !Number.isFinite(d)))
+                  errs.push('„weight.weeks“ Woche ' + (i + 1) + ', Tag ' + (j + 1) + ': Zahl oder null erwartet.');
+                if (typeof d === 'number' && (d <= 0 || d > 1000))
+                  errs.push('„weight.weeks“ Woche ' + (i + 1) + ', Tag ' + (j + 1) + ': Wert außerhalb 0–1000.');
+              });
+            }
+          }
+          if (wk.avg !== undefined && wk.avg !== null && (typeof wk.avg !== 'number' || wk.avg <= 0 || wk.avg > 1000))
+            errs.push('„weight.weeks“ Woche ' + (i + 1) + ': „avg“ muss null oder 0–1000 sein.');
+        });
+      }
+    }
+  }
+  if (s.pies !== undefined) {
+    if (!Array.isArray(s.pies)) errs.push('„pies“ muss eine Liste sein.');
+    else s.pies.forEach(function (p, i) {
+      if (!p || typeof p !== 'object') { errs.push('„pies“ Eintrag ' + (i + 1) + ' ist ungültig.'); return; }
+      if (p.share !== undefined && (typeof p.share !== 'number' || p.share < 0 || p.share > 100))
+        errs.push('„pies“ Eintrag ' + (i + 1) + ': „share“ muss 0–100 sein.');
+      if (p.holdings !== undefined) {
+        if (!Array.isArray(p.holdings)) errs.push('„pies“ Eintrag ' + (i + 1) + ': „holdings“ muss eine Liste sein.');
+        else p.holdings.forEach(function (h, j) {
+          if (!h || typeof h !== 'object') { errs.push('„pies“ ' + (i + 1) + ', Position ' + (j + 1) + ' ist ungültig.'); return; }
+          if (h.target !== undefined && (typeof h.target !== 'number' || h.target < 0 || h.target > 100))
+            errs.push('„pies“ ' + (i + 1) + ', Position ' + (j + 1) + ': „target“ muss 0–100 sein.');
+          ['value', 'cost'].forEach(function (k) {
+            if (h[k] !== undefined && (typeof h[k] !== 'number' || !Number.isFinite(h[k])))
+              errs.push('„pies“ ' + (i + 1) + ', Position ' + (j + 1) + ': „' + k + '“ muss eine Zahl sein.');
+          });
+        });
+      }
+    });
+  }
   if (s.studio !== undefined) {
     var t = s.studio;
     if (!t || typeof t !== 'object' || Array.isArray(t)) errs.push('„studio“ muss ein Objekt sein.');
@@ -455,7 +554,9 @@ SB.importText = function (text, sourceName) {
     ['Zeitabschnitte', String(next.phases.length)],
     ['Monatsabschlüsse', String(Object.keys(next.closings).length)],
     ['Buchungen', String(next.extra.books.length)],
-    ['Verträge', String(next.extra.contracts.length)]
+    ['Verträge', String(next.extra.contracts.length)],
+    ['Pies', String(next.pies.length)],
+    ['Gewichtswochen', String(next.weight.weeks.length)]
   ];
   SB.confirm('Daten ersetzen?', '<p class="sub">Die geprüfte Sicherung ersetzt <b>alle</b> jetzigen Daten. Rückgängig ist danach möglich.</p><div style="margin-top:12px">' +
     sum.map(function (r) { return '<div class="row"><span class="lab">' + SB.esc(r[0]) + '</span><span class="val">' + SB.esc(r[1]) + '</span></div>'; }).join('') + '</div>',

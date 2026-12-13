@@ -5,7 +5,7 @@ var SB = w.SB, C = SB.calc, E = SB.esc;
 
 SB.TOOLS = [
   ['budget', 'Tagesbudget'], ['books', 'Ausgaben & Buchungen'], ['per', 'Spesenkalender'],
-  ['contracts', 'Verträge & Abbuchungen'], ['funds', 'Jahresrücklagen'], ['split', 'Depot & Aufteilung'],
+  ['contracts', 'Verträge & Abbuchungen'], ['funds', 'Jahresrücklagen'], ['split', 'Depot & Pies'],
   ['car', 'Dienstwagen'], ['analysis', 'Buchungsanalyse'], ['flow', 'Kontoverlauf'],
   ['flat', 'Wohnungscheck'], ['pay', 'Gehalt & Überstunden'], ['redirect', 'Zielumleitung'],
   ['growth', 'Kaufkraft & Gehaltsplus']
@@ -452,6 +452,13 @@ SB.tools.split = function () {
     SB.row('Ist-Anteil am investierten Betrag', SB.pct(d.isShare)) +
     '<div style="margin-top:7px">' + SB.bar(d.isShare, Math.max(1, d.target)) + '</div>' +
     SB.row('Abweichung zum Ziel', SB.num(SB.r2(d.isShare - d.target), 1) + ' PP', SB.cls(d.isShare - d.target)));
+
+  /* Pies: Körbe mit Zielgewichtung */
+  h += SB.piesBlock();
+
+  /* Die grobe Zweiteilung in Aktien und ETFs ist nur solange nützlich,
+     wie keine Pies da sind – sonst machen die Pies dasselbe genauer. */
+  if (SB.state.pies.length) return h;
 
   if (d.error) {
     h += SB.card('<h2>Nächster Sparplan</h2>' + SB.note('Aufteilung nicht möglich: ' + E(d.error), 'e'));
